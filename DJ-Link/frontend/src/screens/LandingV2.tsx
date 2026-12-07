@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import landing from '../assets/wehago-landing.png';
+import heroVideo from '../assets/wehago-hero.mp4';
 
 /**
  * 01 WEHAGO 랜딩 (2026-12 개편된 메인 화면 캡처 기준).
@@ -18,10 +19,13 @@ const TO_LOGIN: [number, number, number, number][] = [
 
 /** 첫 화면 AI 입력창에 사람이 치듯 자동으로 입력되는 문구 (순서대로 반복) */
 const PROMPTS = [
+  '퇴사자 연차수당은 어떻게 계산해?',
+  '매일 9시에 전일 자금과 매출·매입 현황 알려줘',
   'PC 1대를 사려고 해. 품의서 초안 작성해줘',
-  '이번 달 입사자, 퇴사자 현황 알려줘',
   '우리 회사가 받을 수 있는 지원사업 찾아줘',
 ];
+/** 첫 화면 배경이 움직이는 영상이 덮는 영역 (캡처 이미지 기준). 위하고 화면 녹화에서 잘라 정방향·역방향으로 이어 붙여 끊김 없이 반복된다. */
+const HERO = { top: 84, height: 816 };
 /** 입력창 글자 시작 위치 (캡처 이미지 기준) */
 const PROMPT_X = 654;
 const PROMPT_Y = 793;
@@ -50,6 +54,7 @@ function typingFrames(text: string): string[] {
 
 function TypingPrompt() {
   const [shown, setShown] = useState('');
+  const [fading, setFading] = useState(false);
   useEffect(() => {
     let alive = true;
     let timer = 0;
@@ -62,12 +67,12 @@ function TypingPrompt() {
           setShown(f);
           await wait(45 + Math.random() * 70);
         }
-        await wait(2000);
-        for (let n = [...PROMPTS[i]].length - 1; n >= 0 && alive; n--) {
-          setShown([...PROMPTS[i]].slice(0, n).join(''));
-          await wait(28);
-        }
-        await wait(500);
+        await wait(2200);
+        setFading(true);
+        await wait(450);
+        setShown('');
+        setFading(false);
+        await wait(400);
       }
     })();
     return () => { alive = false; window.clearTimeout(timer); };
@@ -82,7 +87,7 @@ function TypingPrompt() {
         fontFamily: "Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif",
       }}
     >
-      {shown}
+      <span style={{ opacity: fading ? 0 : 1, transition: 'opacity 0.4s' }}>{shown}</span>
       <span style={{ display: 'inline-block', width: 2, height: 34, marginLeft: 3, verticalAlign: -5, background: '#fff', animation: 'djl-caret 1s steps(1) infinite' }} />
     </div>
   );
@@ -101,6 +106,20 @@ export default function LandingV2() {
     <div style={{ width: '100%', height: H * scale, overflow: 'hidden', background: '#fff' }}>
       <div style={{ width: W, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <img src={landing} alt="WEHAGO" draggable={false} style={{ display: 'block', width: W, height: H }} />
+        <video
+          src={heroVideo}
+          autoPlay
+          muted
+          loop
+          playsInline
+          style={{
+            position: 'absolute', left: 0, top: HERO.top, width: W, height: HERO.height, objectFit: 'fill', pointerEvents: 'none',
+            WebkitMaskImage: 'linear-gradient(to right, #000 1600px, transparent 1660px), linear-gradient(to bottom, #000 776px, transparent 816px)',
+            maskImage: 'linear-gradient(to right, #000 1600px, transparent 1660px), linear-gradient(to bottom, #000 776px, transparent 816px)',
+            WebkitMaskComposite: 'source-in',
+            maskComposite: 'intersect',
+          }}
+        />
         <TypingPrompt />
         {TO_LOGIN.map(([x, y, w, h], i) => (
           <div key={i} role="button" onClick={() => nav('/login')} style={{ position: 'absolute', left: x, top: y, width: w, height: h, cursor: 'pointer' }} />
