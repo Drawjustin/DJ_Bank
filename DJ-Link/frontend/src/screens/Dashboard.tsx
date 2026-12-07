@@ -5,7 +5,7 @@ import TopBar from '../components/TopBar';
 import { OVERLAY } from './dj/registry';
 
 /** 통합본 00 맨처음 팝업 (WEHAGO 소식, 901×621) 위치와 클릭 영역 */
-const LAUNCH = { x: 510, y: 167 };
+const LAUNCH = { x: 400, y: 100, k: 1.2 };
 const LAUNCH_SEEN = 'djlink.dj.launchSeen';
 import { POLICY_SUMMARY as P } from '../data/demo';
 import searchEllipse from '../assets/svg/search-ellipse.svg';
@@ -242,7 +242,7 @@ export default function Dashboard() {
       {showNews && (
         <>
           <Dim opacity={0.45} />
-          <Abs x={LAUNCH.x} y={LAUNCH.y} w={901} h={621} style={{ boxShadow: '0 12px 40px rgba(0,0,0,0.25)', borderRadius: 8, overflow: 'hidden' }}>
+          <Abs x={LAUNCH.x} y={LAUNCH.y} w={901} h={621} style={{ boxShadow: '0 12px 40px rgba(0,0,0,0.25)', borderRadius: 8, overflow: 'hidden', transform: `scale(${LAUNCH.k})`, transformOrigin: '0 0' }}>
             <img src={OVERLAY.launch} alt="WEHAGO 소식" draggable={false} style={{ display: 'block', width: 901, height: 621 }} />
             {/* X, 하단 닫기, 하단·배너 '오늘 하루 보지 않기' */}
             {[[852, 6, 40, 36], [836, 585, 60, 30], [16, 585, 120, 30], [760, 530, 125, 28]].map(([x, y, w, h], i) => (
