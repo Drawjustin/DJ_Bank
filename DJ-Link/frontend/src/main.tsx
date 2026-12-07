@@ -2,8 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './styles.css';
-import Landing from './screens/Landing';
-import Login from './screens/Login';
+import Landing from './screens/LandingV2';
+import Login from './screens/LoginV2';
 import Dashboard from './screens/Dashboard';
 import DjScreen from './screens/dj/DjScreen';
 
