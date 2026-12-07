@@ -1,111 +1,18 @@
 /**
- * DJ Bank 이용가이드 (실제 DJ Bank 이용가이드 창 모양).
- * 왼쪽 목록의 항목을 누르면 그 항목의 첫 장이 열리고, 이전/다음·좌우 화살표로 넘긴다.
+ * DJ Bank 이용가이드 — 지원사업 항목만 보여 준다.
+ * 왼쪽 목록에서 항목을 누르면 그 항목의 안내가 처음부터 끝까지 한 화면에 모두 펼쳐진다(스크롤).
  */
-import { useEffect, useState } from 'react';
-import { GADMIN, GFAQ, GFEAT, GIMG, GSTART, GSUP, GSVC, type GPage } from './guideData';
-
-type Item =
-  | { key: 'intro'; title: string }
-  | { key: 'start'; title: string; i: number; of: number; st?: [string, string[], string] }
-  | { key: 'admin'; title: string; desc: string; i: number; of: number; st: [string, string[], string] }
-  | { key: string; title: string; desc: string; i: number; of: number; fp: GPage }
-  | { key: 'faq'; title: string; desc: string };
-
-const GM: Item[] = [{ key: 'intro', title: 'DJ Bank?' }];
-GM.push({ key: 'start', title: 'DJ Bank 시작하기', i: 0, of: 6 });
-GSTART.forEach((st, k) => GM.push({ key: 'start', title: 'DJ Bank 시작하기', i: k + 1, of: 6, st }));
-GADMIN.forEach((st, k) => GM.push({ key: 'admin', title: '관리자 가이드', desc: '사용자별 계좌 권한을 설정하고, 연동 계좌와 사용자 활동 내역을 관리할 수 있습니다.', i: k, of: 7, st }));
-GFEAT.forEach((f) => f.p.forEach((fp, i) => GM.push({ key: 'f:' + f.k, title: f.n, desc: f.d, i, of: f.p.length, fp })));
-GSUP.forEach((f) => f.p.forEach((fp, i) => GM.push({ key: 'sup:' + f.k, title: f.n, desc: f.d, i, of: f.p.length, fp })));
-GM.push({ key: 'faq', title: '문의사항', desc: 'DJ Bank의 자주 묻는 질문 또는 이용가이드를 간편하고 쉽게 활용해보세요.' });
-const first = (key: string) => GM.findIndex((g) => g.key === key);
+import { useEffect, useRef, useState } from 'react';
+import { GIMG, GSUP } from './guideData';
 
 export const GUIDE_FIRST_SUPPORT = 'sup:' + GSUP[0].k;
 
-const BANK: [string, string][] = [['open', '비대면 계좌개설'], ['transfer', '계좌이체'], ['payroll', '급여이체'], ['result', '이체결과 조회'], ['inquiry', '계좌조회']];
-const FUND: [string, string][] = [['loan', '비대면 대출신청'], ['progress', '금융업무 진행현황'], ['repay', '대출상환'], ['bond', '채권담보대출']];
-
 const H = (html: string) => ({ dangerouslySetInnerHTML: { __html: html } });
 
-function Body({ g }: { g: Item }) {
-  const cnt = 'of' in g ? <span className="gcnt">{g.i + 1}/{g.of}</span> : null;
-  if (g.key === 'intro')
-    return (
-      <div className="gmi">
-        <p>
-          DJ Bank는 중소기업을 위한 <b className="bl">차세대 디지털 기업금융 특화 All in ONE 플랫폼</b> 입니다.<br />
-          더존비즈온의 WEHAGO와 신한금융그룹 계열사 제주은행의 뱅킹 서비스가 융합되어, 계좌 개설부터 이체, 조회,<br />
-          대출 신청 및 상환까지 모든 금융 업무를 WEHAGO 내에서 원스톱으로 지원하는 <b className="bl">기업특화뱅킹서비스</b>입니다.
-        </p>
-        <div className="gmf">
-          <span className="pl">DJ Bank만의 차별화된 기능</span>
-          {GSVC.map((x) => (
-            <div className="it" key={x[0]}>
-              <span className="ico"><img src={GIMG[x[0]]} alt="" /></span>
-              <div><strong {...H(x[1])} /><span {...H(x[2])} /></div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  if (g.key === 'faq')
-    return (
-      <div className="gfaq">
-        <p className="gfq-n">질문 <b>{GFAQ.length}</b></p>
-        {GFAQ.map((q) => (
-          <details key={q[0]}>
-            <summary><i>Q.</i>{q[0]}</summary>
-            <p><i>A.</i>{q[1]}</p>
-          </details>
-        ))}
-      </div>
-    );
-  if ('fp' in g)
-    return (
-      <div className="gstep">
-        {cnt}
-        {g.fp.img && <div className="gshot"><img src={g.fp.img} alt="" /></div>}
-        <h3 {...H(g.fp.h)} />
-        <ul>{g.fp.b.map((t) => <li key={t} {...H(t)} />)}</ul>
-        {g.fp.note && <p className="gnote2" {...H(g.fp.note)} />}
-      </div>
-    );
-  if ('st' in g && g.st)
-    return (
-      <div className="gstep">
-        {cnt}
-        <div className="gshot"><img src={GIMG[g.st[2]]} alt="" /></div>
-        <h3 {...H(g.st[0])} />
-        <ul>{g.st[1].map((t) => <li key={t} {...H(t)} />)}</ul>
-      </div>
-    );
-  // 시작하기 요약
-  const steps: [string, string, string][] = [
-    ['g_dist', 'DJ Bank 서비스 배포 받기', '회사관리자가 DJ Bank를 이용할 사용자에게 서비스를 배포합니다.'],
-    ['g_term', '이용약관 동의 및 법인 공동인증서 로그인', '이용약관에 동의한 후, 기업 계좌 및 서비스 가입 상태를 확인하기 위해 법인 공동인증서로 로그인합니다.'],
-    ['g_bank', 'DJ Bank 이용하기', '계좌조회 · 이체 · 대출 신청 등 필요한 금융 업무를 이용합니다.'],
-  ];
-  return (
-    <div className="gsum">
-      {cnt}
-      <div className="gsl">
-        {steps.map((x, k) => (
-          <div className="gsi" key={x[0]}>
-            <span className="ico"><img src={GIMG[x[0]]} alt="" /></span>
-            <div><strong><i>{k + 1}</i>{x[1]}</strong><span>{x[2]}</span></div>
-          </div>
-        ))}
-      </div>
-      <p className="gfree">DJ Bank는 정식 출시를 기념하여 현재 전 기능을 <b>한시적으로 무상 제공</b>하고 있습니다.<br />향후 유료 서비스로 전환될 경우 <b>사전에 별도로 안내</b>해 드릴 예정입니다.</p>
-      <p className="gnote">※ 무료 이용 기간 및 유료 전환 시점은 <b>서비스 정책에 따라 변경될 수 있습니다.</b><br />※ <b>이용 대상</b> : Smart A 10 회계관리 또는 급여관리를 이용 중인 법인사업자</p>
-    </div>
-  );
-}
-
 export default function GuideModal({ start, onClose }: { start?: string; onClose: () => void }) {
-  const [idx, setIdx] = useState(() => Math.max(0, start ? first(start) : 0));
+  const [idx, setIdx] = useState(() => Math.max(0, GSUP.findIndex((f) => 'sup:' + f.k === start)));
   const [z, setZ] = useState(1);
+  const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const fit = () => setZ(Math.max(0.6, Math.min((window.innerWidth * 0.6) / 760, (window.innerHeight - 40) / 700)));
     fit();
@@ -115,17 +22,10 @@ export default function GuideModal({ start, onClose }: { start?: string; onClose
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('resize', fit); window.removeEventListener('keydown', esc); document.body.style.overflow = ''; };
   }, [onClose]);
+  useEffect(() => { body.current?.scrollTo(0, 0); }, [idx]);
 
-  const g = GM[idx];
-  const cur = g.key;
-  const isFirst = idx === 0, isLast = idx === GM.length - 1;
-  const inStart = cur === 'start' || cur === 'admin';
-  const inFeat = cur.startsWith('sup:') || cur.startsWith('f:');
-  const sub = (key: string, label: string) => (
-    <button type="button" key={key} className={'gsub' + (cur === key ? ' on' : '')} onClick={() => setIdx(first(key))}>{label}</button>
-  );
-  const wide = 'st' in g || 'fp' in g || cur === 'start';
-  const desc = 'desc' in g ? g.desc : '';
+  const f = GSUP[idx];
+  const isFirst = idx === 0, isLast = idx === GSUP.length - 1;
 
   return (
     <div className="djg" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -136,33 +36,24 @@ export default function GuideModal({ start, onClose }: { start?: string; onClose
         </button>
         <aside className="gmn">
           <img src={GIMG.djlogo} alt="DJ Bank" />
-          <button type="button" className={'gsec' + (cur === 'intro' ? ' on' : '')} onClick={() => setIdx(0)}>서비스 소개</button>
-          <button type="button" className={'gsec' + (inStart ? ' on' : '')} onClick={() => setIdx(first('start'))}>시작하기</button>
-          {sub('start', 'DJ Bank 시작하기')}
-          {sub('admin', '관리자 가이드')}
-          <span className={'gsec off' + (inFeat ? ' on' : '')}>주요기능</span>
-          <span className="ggrp">계좌관리</span>
-          {BANK.map(([k, n]) => sub('f:' + k, n))}
-          <span className="ggrp">자금조달 · 투자</span>
-          {FUND.map(([k, n]) => sub('f:' + k, n))}
-          <span className="ggrp">지원사업</span>
-          {GSUP.map((f) => sub('sup:' + f.k, f.n))}
-          <button type="button" className={'gsec' + (cur === 'faq' ? ' on' : '')} onClick={() => setIdx(first('faq'))}>문의사항</button>
+          <span className="gsec off on">지원사업</span>
+          {GSUP.map((x, k) => (
+            <button type="button" key={x.k} className={'gsub' + (k === idx ? ' on' : '')} onClick={() => setIdx(k)}>{x.n}</button>
+          ))}
         </aside>
         <div className="gmc">
-          <h2>{g.title}{desc && <small>{desc}</small>}</h2>
-          <div className={'gmp' + (wide ? ' wide' : '')}>
-            <Body g={g} />
-            {!isFirst && (
-              <button type="button" className="garr l" aria-label="이전 페이지" onClick={() => setIdx(idx - 1)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5-7 7 7 7" /></svg>
-              </button>
-            )}
-            {!isLast && (
-              <button type="button" className="garr r" aria-label="다음 페이지" onClick={() => setIdx(idx + 1)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#666" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7" /></svg>
-              </button>
-            )}
+          <h2>{f.n}<small>{f.d}</small></h2>
+          <div className="gmp wide">
+            <div className="gall" ref={body}>
+              {f.p.map((fp, i) => (
+                <section className="gstep" key={i}>
+                  {fp.img && <div className="gshot"><img src={fp.img} alt="" /></div>}
+                  <h3 {...H(fp.h)} />
+                  <ul>{fp.b.map((t) => <li key={t} {...H(t)} />)}</ul>
+                  {fp.note && <p className="gnote2" {...H(fp.note)} />}
+                </section>
+              ))}
+            </div>
           </div>
           <div className="gmft">
             <button type="button" className="o" disabled={isFirst} onClick={() => setIdx(Math.max(0, idx - 1))}>이전</button>
@@ -193,7 +84,7 @@ const CSS = `
 .djg .gmc{display:flex;flex-direction:column;min-width:0;min-height:0}
 .djg .gmc h2{margin:2px 0 12px;font-size:16px;font-weight:800;color:#222;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-right:36px}
 .djg .gmc h2 small{font-size:11.5px;font-weight:400;color:#888}
-.djg .gmp{position:relative;background:#f1f4fc;border-radius:16px;padding:20px 22px;min-height:0;flex:1}
+.djg .gmp{position:relative;background:#f1f4fc;border-radius:16px;padding:20px 22px;min-height:0;flex:1;display:flex;flex-direction:column}\n.djg .gmp>.gall{flex:1;min-height:0}
 .djg .gmp>.gstep,.djg .gmp>.gsum,.djg .gmp>.gmi,.djg .gmp>.gfaq{max-height:100%;overflow:auto}
 .djg .gmi p{margin:0;font-size:12.5px;line-height:1.65;color:#333}
 .djg .gmi .bl{color:#2f5bea}
@@ -207,7 +98,7 @@ const CSS = `
 .djg .gmf .it small{font-weight:400;color:#888;font-size:11px}
 .djg .gmf .it span{font-size:11.5px;color:#333}
 .djg .gcnt{position:absolute;right:18px;top:14px;z-index:2;background:#8f97a8;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px}
-.djg .gstep{display:flex;flex-direction:column;height:100%}
+.djg .gall{max-height:100%;overflow:auto;padding-right:4px}\n.djg .gstep{display:flex;flex-direction:column}\n.djg .gall .gstep+.gstep{margin-top:22px;padding-top:22px;border-top:1px solid #dde3f0}
 .djg .gstep .gshot{width:86%;margin:0 auto;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(30,40,80,.12);flex:none}
 .djg .gstep .gshot img{width:100%;height:auto;display:block}
 .djg .gstep h3{margin:16px 0 6px;padding:0 2%;font-size:13.5px;font-weight:800;color:#222}
