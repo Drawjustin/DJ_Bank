@@ -3,13 +3,16 @@
  * 모든 화면은 피그마에서 내보낸 이미지 + 클릭 영역(Hot)으로 보여준다.
  * 이미지: src/assets/dj/v2/s<코드>.webp (09·13 화면은 본문·사이드 메뉴·푸터 이미지를 합친 것)
  */
+import { EXTRA } from './extras';
+
 const img = (name: string) => new URL(`../../assets/dj/v2/${name}.webp`, import.meta.url).href;
 
 /**
  * [x, y, w, h, 종류, 대상] — 프레임 기준 좌표
  * NAVIGATE: 화면 이동 / URL: 새 창 / SCROLL: 같은 화면 y 위치로 / NOTE: 짧은 안내 / CHAT: AI 챗봇 열기('kakao'면 카카오톡 채팅창) / MAIN: WEHAGO 메인
+ * NOTICE: 상세 내용 창(notices.ts) / DENY: 권한 안내 창 / LOAD: 잠깐 불러오는 표시(+대상 y로 스크롤) / TOGGLE: '켜짐|꺼짐' 안내 번갈아 / CONFIRM: '질문|완료' 확인 창 / PROFILE: 내 정보 메뉴
  */
-export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN', string];
+export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN' | 'NOTICE' | 'DENY' | 'LOAD' | 'TOGGLE' | 'CONFIRM' | 'PROFILE', string];
 
 export type ScreenDef = {
   code: string;
@@ -105,6 +108,12 @@ export const SCREENS: ScreenDef[] = [
   { code: '13-1', title: '자금 비서 · 정책자금 거래내역', w: 1440, h: 1368, img: img('s13_1'), hot: [...SIDE_B, ...FUND_TABS] },
   { code: '13-2', title: '자금 비서 · 사후 관리', w: 1440, h: 1492, img: img('s13_2'), hot: [...SIDE_B, ...FUND_TABS] },
 ];
+
+// 실제 서비스처럼 모든 버튼이 반응하도록 extras.ts 의 클릭 영역을 합친다 (넓은 영역은 뒤, 작은 버튼은 앞)
+for (const s of SCREENS) {
+  const x = EXTRA[s.code];
+  if (x) s.hot = [...(x.back ?? []), ...s.hot, ...(x.front ?? [])];
+}
 
 export const byCode = Object.fromEntries(SCREENS.map((s) => [s.code, s])) as Record<string, ScreenDef>;
 

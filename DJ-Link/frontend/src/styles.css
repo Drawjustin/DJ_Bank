@@ -16,3 +16,5 @@ input::placeholder { color: #9a9a9a; }
 p, h1, h2, h3 { margin: 0; }
 img, svg { display: block; max-width: 100%; }
 [role='button'] { cursor: pointer; }
+@keyframes djl-pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes djl-spin { to { transform: rotate(360deg); } }
