@@ -1,3 +1,4 @@
+import DjEntryPopup from './DjEntryPopup';
 import { CSSProperties, useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { HotSpec, OVERLAY, SCREENS, byCode } from './registry';
@@ -14,7 +15,8 @@ function useScale(w: number) {
   return scale;
 }
 
-const LAUNCH_SEEN = 'djlink.dj.launchSeen';
+/** DJ Bank 안내 팝업은 세션마다 한 번 (로그인 직후 WEHAGO 소식 팝업과 별개) */
+const LAUNCH_SEEN = 'djlink.dj.entrySeen';
 type Chat = null | 'home' | 'answer' | 'kakao';
 
 /** 투명 클릭 영역 */
@@ -92,16 +94,11 @@ export default function DjScreen() {
           <Spot key={i} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h)} />
         ))}
 
-        {/* 00 홈: 처음 들어올 때 WEHAGO 소식 팝업 */}
+        {/* 00 홈: DJ Bank에 처음 들어올 때 안내 팝업 (실제 DJ Bank 출시 팝업 형식) */}
         {launch && (
           <div style={{ position: 'absolute', inset: 0, zIndex: 20, background: 'rgba(0,0,0,0.45)' }}>
-            <div style={{ position: 'absolute', left: 270, top: 78, width: 901, height: 621 }}>
-              <img src={OVERLAY.launch} alt="WEHAGO 소식" draggable={false} style={{ display: 'block', width: 901, height: 621 }} />
-              <Spot s={[852, 6, 40, 36]} onClick={closeLaunch} />
-              <Spot s={[836, 585, 60, 30]} onClick={closeLaunch} />
-              <Spot s={[16, 585, 120, 30]} onClick={closeLaunch} />
-              <Spot s={[760, 530, 125, 28]} onClick={closeLaunch} />
-              <Spot s={[260, 339, 178, 46]} onClick={() => { closeLaunch(); go('02'); }} />
+            <div style={{ position: 'absolute', left: 240, top: 50 }}>
+              <DjEntryPopup onClose={closeLaunch} onRecommend={() => { closeLaunch(); go('02'); }} onGuide={() => { closeLaunch(); go('00-g'); }} />
             </div>
           </div>
         )}

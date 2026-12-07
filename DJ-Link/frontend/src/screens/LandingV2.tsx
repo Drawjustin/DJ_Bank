@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import landing from '../assets/wehago-landing.png';
-import heroVideo from '../assets/wehago-hero.mp4';
+import heroVideo from '../assets/wehago-hero@2x.mp4';
 
 /**
  * 01 WEHAGO 랜딩 (2026-12 개편된 메인 화면 캡처 기준).
