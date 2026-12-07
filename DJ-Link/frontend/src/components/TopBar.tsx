@@ -38,7 +38,7 @@ export default function TopBar({ variant, bellBadge: showBadge }: { variant: 'da
       <Img src={help} x={L.help} y={L.icons} w={22} h={22} />
       <Img src={org} x={L.org} y={L.icons} w={22} h={22} />
       <Img src={avatar} x={L.av[0]} y={L.av[1]} w={32} h={32} />
-      <T x={L.name[0]} y={L.name[1]} s={13} c="#555">김소연 사원</T>
+      <T x={L.name[0]} y={L.name[1]} s={13} c="#555">김하늘 대표</T>
       <Img src={chevDown} x={L.chev[0]} y={L.chev[1]} w={12} h={12} />
       <Img src={profile} x={L.prof[0]} y={L.prof[1]} w={32} h={32} />
     </Abs>

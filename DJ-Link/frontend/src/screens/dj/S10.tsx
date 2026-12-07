@@ -90,7 +90,7 @@ export default function Dj10() {
         <img alt="" src={a_i36} draggable={false} style={{position: "absolute", left: "1145.7px", width: "24px", height: "24px", top: "16px", display: "block", maxWidth: "none"}} />
         <img alt="" src={a_i70} draggable={false} style={{position: "absolute", left: "1197.7px", width: "38px", height: "38px", top: "9px", display: "block", maxWidth: "none"}} />
         <p style={{wordBreak: "break-word", position: "absolute", fontWeight: 400, lineHeight: "normal", left: "1297.85px", color: "#5b6475", fontSize: "14px", textAlign: "center", top: "18px", whiteSpace: "nowrap", transform: "translateX(-50%)"}}>
-          김소연 사원
+          김하늘 사원
         </p>
         <img alt="" src={a_i08} draggable={false} style={{position: "absolute", left: "1336px", width: "12px", height: "12px", top: "22px", display: "block", maxWidth: "none"}} />
         <img alt="" src={a_i71} draggable={false} style={{position: "absolute", left: "1376px", width: "40px", height: "40px", top: "8px", display: "block", maxWidth: "none"}} />

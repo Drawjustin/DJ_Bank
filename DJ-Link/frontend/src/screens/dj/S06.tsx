@@ -33,7 +33,7 @@ export default function Dj06() {
             </p>
           </div>
           <p style={{wordBreak: "break-word", fontWeight: 400, lineHeight: "1.45", position: "relative", flexShrink: 0, color: "#3f4550", fontSize: "13px", whiteSpace: "nowrap"}}>
-            김소연 사원
+            김하늘 사원
           </p>
           <img alt="" src={a_i25} draggable={false} style={{position: "relative", flexShrink: 0, width: "32px", height: "32px", display: "block", maxWidth: "none"}} />
         </div>
@@ -186,7 +186,7 @@ export default function Dj06() {
               </div>
               <div style={{wordBreak: "break-word", fontWeight: 700, lineHeight: "0", minWidth: "100%", position: "relative", flexShrink: 0, fontSize: "26px", color: "#fff", width: "min-content"}}>
                 <p style={{lineHeight: "1.4", marginBottom: 0}}>
-                  김소연님 회사가 받을 수 있는 정책자금
+                  김하늘님 회사가 받을 수 있는 정책자금
                 </p>
                 <p >
                   <span style={{lineHeight: "1.4", color: "#ffe27a"}}>

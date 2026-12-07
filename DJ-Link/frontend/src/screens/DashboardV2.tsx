@@ -42,7 +42,7 @@ export default function DashboardV2() {
       <div style={{ width: W, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <img src={dash} alt="WEHAGO" draggable={false} style={{ display: 'block', width: W, height: H }} />
         {/* 헤더 사용자 이름: 캡처의 실명은 지우고 시연용 페르소나로 표시 */}
-        <div style={{ position: 'absolute', left: 1000, top: 19, width: 119, height: 16, textAlign: 'right', fontSize: 12.5, lineHeight: '16px', color: '#888', letterSpacing: -0.3, whiteSpace: 'nowrap', pointerEvents: 'none' }}>김소연 사원</div>
+        <div style={{ position: 'absolute', left: 1000, top: 19, width: 119, height: 16, textAlign: 'right', fontSize: 12.5, lineHeight: '16px', color: '#888', letterSpacing: -0.3, whiteSpace: 'nowrap', pointerEvents: 'none' }}>김하늘 대표</div>
 
         {/* ERP > DJ Bank 타일 */}
         <div role="button" onClick={openFunds} style={{ position: 'absolute', left: 276, top: 362, width: 74, height: 82, cursor: 'pointer' }} />
