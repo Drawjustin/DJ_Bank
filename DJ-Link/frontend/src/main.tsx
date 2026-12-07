@@ -4,7 +4,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './styles.css';
 import Landing from './screens/LandingV2';
 import Login from './screens/LoginV2';
-import Dashboard from './screens/Dashboard';
+import Dashboard from './screens/DashboardV2';
 import DjScreen from './screens/dj/DjScreen';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
