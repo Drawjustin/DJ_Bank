@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import moneyBag from '../../assets/money-bag-3d.png';
-import home from '../../assets/dj/v2/s00.webp';
+import home from '../../assets/dj/chrome/home_full.webp';
 
 /**
  * DJ Bank 들어올 때 뜨는 안내 팝업 (실제 DJ Bank 출시 팝업 형식, 960×660).

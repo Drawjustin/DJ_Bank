@@ -5,14 +5,16 @@
  */
 import { EXTRA, CHROME_FIND } from './extras';
 
-const img = (name: string) => new URL(`../../assets/dj/v2/${name}.webp`, import.meta.url).href;
+/** 본문 그림 (WEHAGO 머리말·왼쪽 메뉴를 뺀 부분, 프레임 x 322 · y 122부터) */
+const img = (name: string) => new URL(`../../assets/dj/c/${name}.webp`, import.meta.url).href;
+const img2 = (name: string) => new URL(`../../assets/dj/v2/${name}.webp`, import.meta.url).href;
 
 /**
  * [x, y, w, h, 종류, 대상] — 프레임 기준 좌표
  * NAVIGATE: 화면 이동 / URL: 새 창 / SCROLL: 같은 화면 y 위치로 / NOTE: 짧은 안내 / CHAT: AI 챗봇 열기('kakao'면 카카오톡 채팅창) / MAIN: WEHAGO 메인
  * NOTICE: 상세 내용 창(notices.ts) / DENY: 권한 안내 창 / LOAD: 잠깐 불러오는 표시(+대상 y로 스크롤) / TOGGLE: '켜짐|꺼짐' 안내 번갈아 / CONFIRM: '질문|완료' 확인 창 / PROFILE: 내 정보 메뉴
  */
-export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN' | 'NOTICE' | 'DENY' | 'LOAD' | 'TOGGLE' | 'CONFIRM' | 'PROFILE', string];
+export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN' | 'NOTICE' | 'DENY' | 'LOAD' | 'TOGGLE' | 'CONFIRM' | 'PROFILE' | 'VIEW' | 'LAYER' | 'GUIDE' | 'BELL', string];
 
 export type ScreenDef = {
   code: string;
@@ -78,17 +80,12 @@ const DETAIL_TOP: HotSpec[] = [
 ];
 
 export const SCREENS: ScreenDef[] = [
-  { code: '00', title: '홈 메인 (첫 팝업)', w: 1440, h: 756, img: img('s00'), hot: [...CAP_HOME, N(308, 224, 112, 32, '02'), N(1055, 295, 95, 27, '00-g'), N(1158, 295, 66, 27, '00-g'), N(1175, 670, 245, 70, '03')] },
-  { code: '00-a', title: '알림 (정책자금 통합)', w: 1440, h: 1300, img: img('s00_a'), hot: [[0, 0, 200, 56, 'MAIN', ''], N(1062, 12, 36, 36, '00'), [1225, 8, 40, 40, 'CHAT', ''], N(72, 140, 233, 46, '00'), N(72, 755, 233, 30, '01'), N(1255, 70, 30, 30, '00'), N(930, 250, 350, 45, '03'), N(930, 410, 350, 45, '03'), N(930, 570, 350, 45, '03'), [1176, 300, 105, 36, 'NOTE', '관심 공고에 저장했어요.'], [1176, 460, 105, 36, 'NOTE', '관심 공고에 저장했어요.'], [1176, 620, 105, 36, 'NOTE', '관심 공고에 저장했어요.'], N(1195, 680, 95, 26, '09'), N(660, 690, 80, 70, '01'), N(800, 690, 80, 70, '09'), N(915, 690, 95, 70, '02')] },
-  { code: '00-g', title: '이용가이드 팝업', w: 1440, h: 778, img: img('s00_g'), hot: [N(1058, 32, 48, 42, '00'), N(1035, 698, 60, 36, '00'), N(968, 698, 60, 36, '00')] },
+  { code: '00', title: '홈', w: 1440, h: 2124, img: img('h_base'), hot: [] },
   { code: '01', title: '정책자금 찾기 · 카드형', w: 1440, h: 1838, img: img('s01'), hot: [...CAP_FIND, ...FIND_TOP, N(1287, 496, 84, 33, '01-2'), N(1323, 623, 75, 31, '01-1'), ...cards(673, 288), N(1147, 1765, 224, 46, '02')] },
   { code: '01-1', title: '정책자금 찾기 · 목록형', w: 1440, h: 1716, img: img('s01_1'), hot: [...CAP_FIND, ...FIND_TOP, N(1287, 496, 84, 33, '01-2'), N(1232, 621, 83, 35, '01'), ...Array.from({ length: 10 }, (_, i) => N(368, 715 + 68.6 * i, 1040, 66, '03')), N(1149, 1643, 219, 46, '02')] },
   { code: '01-2', title: '정책자금 찾기 · 상세검색', w: 1440, h: 2315, img: img('s01_2'), hot: [...CAP_FIND, ...FIND_TOP, N(1287, 496, 84, 33, '01'), N(1322, 1098, 80, 35, '01-1'), ...cards(1168, 288), N(1149, 2238, 219, 48, '02')] },
-  { code: '02', title: 'AI 맞춤 추천 · 기업 정보 선택', w: 1440, h: 777, img: img('s02'), hot: [...CAP_02, N(465, 143, 70, 24, '04'), N(700, 143, 90, 24, '06'), N(465, 108, 160, 22, '01')] },
   { code: '03', title: '공고 상세', w: 1440, h: 2365, img: img('s03'), hot: [...CAP_FIND, ...DETAIL_TOP, N(811, 755, 138, 35, '04'), ...[400, 738, 1075].map((x) => N(x, 1870, 320, 230, '03'))] },
   { code: '03-1', title: '공고 상세 · 동의 후', w: 1440, h: 2377, img: img('s03_1'), hot: [...CAP_FIND, ...DETAIL_TOP] },
-  { code: '03-2', title: '신청 준비 · 자격 확인 안내', w: 1440, h: 776, img: img('s03_2'), hot: [...CAP_HOME, N(645, 657, 45, 30, '03-3'), N(495, 660, 60, 25, '03-3')] },
-  { code: '03-3', title: '신청 준비 · 접수 완료 안내', w: 1440, h: 776, img: img('s03_3'), hot: [...CAP_HOME, N(1080, 408, 53, 30, '09'), N(1031, 408, 42, 30, '03-2'), N(940, 412, 55, 22, '09'), N(905, 478, 110, 42, '09'), N(815, 482, 85, 34, '09')] },
   { code: '04', title: 'AI 추천 · 이용 동의', w: 1440, h: 1298, img: img('s04'), hot: [N(1188, 1062, 64, 44, '03'), N(381, 152, 50, 16, '01'), N(434, 152, 52, 16, '01')] },
   { code: '05-0', title: 'AI 추천 · ERP 정보 불러오는 중', w: 1440, h: 947, img: img('s05_0'), hot: [...SIDE_A], auto: [2500, '05'] },
   { code: '05', title: 'AI 추천 · 기업 정보', w: 1440, h: 1841, img: img('s05'), hot: [...SIDE_A, N(1114, 1599, 64, 44, '04'), N(1187, 1599, 153, 44, '06')] },
@@ -111,7 +108,7 @@ export const SCREENS: ScreenDef[] = [
 
 // 실제 서비스처럼 모든 버튼이 반응하도록 extras.ts 의 클릭 영역을 합친다 (넓은 영역은 뒤, 작은 버튼은 앞)
 for (const s of SCREENS) {
-  const x = EXTRA[s.code];
+  const x = s.code === '00' ? undefined : EXTRA[s.code];
   if (x) s.hot = [...(x.back ?? []), ...s.hot, ...(x.front ?? [])];
 }
 
@@ -151,9 +148,9 @@ export const byCode = Object.fromEntries(SCREENS.map((s) => [s.code, s])) as Rec
 
 /** 겹쳐 띄우는 이미지 (첫 팝업 · 챗봇 · 카카오톡) */
 export const OVERLAY = {
-  launch: img('o_launch'), // 901×621
-  chatHome: img('o_chat_home'), // 315×514
-  chatAnswer: img('o_chat_answer'), // 634×1002
-  kakaoToast: img('o_kakao_toast'), // 720×304 (2배)
-  kakaoChat: img('o_kakao_chat'), // 504×824
+  launch: img2('o_launch'), // 901×621
+  chatHome: img2('o_chat_home'), // 315×514
+  chatAnswer: img2('o_chat_answer'), // 634×1002
+  kakaoToast: img2('o_kakao_toast'), // 720×304 (2배)
+  kakaoChat: img2('o_kakao_chat'), // 504×824
 };
