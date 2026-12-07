@@ -5,7 +5,7 @@ import TopBar from '../components/TopBar';
 import { OVERLAY } from './dj/registry';
 
 /** 통합본 00 맨처음 팝업 (WEHAGO 소식, 901×621) 위치와 클릭 영역 */
-const LAUNCH = { x: 400, y: 100, k: 1.2 };
+const LAUNCH = { x: 284, y: 12, k: 1.5 };
 const LAUNCH_SEEN = 'djlink.dj.launchSeen';
 import { POLICY_SUMMARY as P } from '../data/demo';
 import searchEllipse from '../assets/svg/search-ellipse.svg';
