@@ -5,7 +5,7 @@ import './styles.css';
 import Landing from './screens/Landing';
 import Login from './screens/Login';
 import Dashboard from './screens/Dashboard';
-import DjBankHome from './screens/DjBankHome';
+import DjScreen from './screens/dj/DjScreen';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -18,7 +18,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/main" element={<Dashboard />} />
-        <Route path="/djbank" element={<DjBankHome />} />
+        <Route path="/djbank" element={<Navigate to="/dj/00" replace />} />
+        <Route path="/dj/:code" element={<DjScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
