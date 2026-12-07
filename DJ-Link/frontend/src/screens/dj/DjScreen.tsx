@@ -1,9 +1,10 @@
 import DjEntryPopup from './DjEntryPopup';
 import { CSSProperties, useEffect, useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { HotSpec, OVERLAY, SCREENS, byCode } from './registry';
 import { EXTRA, type Box } from './extras';
 import { useServiceUI, type UIKind } from './ServiceUI';
+import GuideModal, { GUIDE_FIRST_SUPPORT } from './GuideModal';
 
 const NAV_KEY = 'djlink.nav';
 
@@ -69,6 +70,8 @@ export default function DjScreen() {
   const [openDrop, setOpenDrop] = useState<number | null>(null);
   const [showNav, setShowNav] = useState(() => localStorage.getItem(NAV_KEY) === '1');
   const nav = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [guide, setGuide] = useState<string | null>(null);
   const sui = useServiceUI(scale);
   const extra = EXTRA[code] ?? {};
 
@@ -82,7 +85,8 @@ export default function DjScreen() {
     return () => window.removeEventListener('keydown', on);
   }, []);
 
-  const go = (c: string) => nav(`/dj/${c}`);
+  // 이용가이드(00-g)는 화면을 바꾸지 않고 지금 화면 위에 창으로 연다
+  const go = (c: string) => (c === '00-g' ? setGuide(GUIDE_FIRST_SUPPORT) : nav(`/dj/${c}`));
 
   // 화면이 바뀔 때: 맨 위로, 메뉴·챗봇 닫기, 화면별 동작
   useEffect(() => {
@@ -94,7 +98,8 @@ export default function DjScreen() {
     setRadios({});
     setDrops({});
     setOpenDrop(null);
-    setLaunch(code === '00' && !sessionStorage.getItem(LAUNCH_SEEN));
+    setLaunch(code === '00' && !sessionStorage.getItem(LAUNCH_SEEN) && !params.get('guide'));
+    if (params.get('guide')) { setGuide(GUIDE_FIRST_SUPPORT); setParams({}, { replace: true }); } else setGuide(null);
     const timers: number[] = [];
     if (def?.auto) timers.push(window.setTimeout(() => go(def.auto![1]), def.auto[0]));
     if (code === '07') timers.push(window.setTimeout(() => setKakaoToast(true), 3000));
@@ -102,6 +107,7 @@ export default function DjScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
 
+  if (code === '00-g') return <Navigate to="/dj/00?guide=1" replace />;
   if (!def) return <Navigate to="/dj/00" replace />;
 
   const onHot = ([, , , , type, dest]: HotSpec, i: number) => {
@@ -134,10 +140,28 @@ export default function DjScreen() {
           return (
             <div key={`c${i}`}>
               {on !== c.on && <Mark box={c.box} on={on} color={c.color} round={c.round} />}
-              <Spot s={c.hit} onClick={() => setChecks((m) => ({ ...m, [i]: !(m[i] ?? c.on) }))} />
+              <Spot s={c.hit} onClick={() => setChecks((m) => {
+                const v = !(m[i] ?? c.on);
+                const g = extra.gate;
+                if (g && g.all === i) return Object.fromEntries((extra.checks ?? []).map((_, k) => [k, v]));
+                const next = { ...m, [i]: v };
+                if (g && g.all !== undefined) next[g.all] = (extra.checks ?? []).every((cc, k) => k === g.all || (next[k] ?? cc.on));
+                return next;
+              })} />
             </div>
           );
         })}
+        {extra.gate && (() => {
+          const g = extra.gate;
+          const ok = g.need.every((k) => checks[k] ?? extra.checks?.[k]?.on);
+          const [x, y, w, h] = g.btn;
+          return ok ? (
+            <>
+              {g.hide && <div style={{ position: 'absolute', left: g.hide[0], top: g.hide[1], width: g.hide[2], height: g.hide[3], background: '#fff', zIndex: 6 }} />}
+              <div role="button" onClick={() => go(g.to)} style={{ position: 'absolute', left: x, top: y, width: w, height: h, zIndex: 7, background: '#2f5bea', color: '#fff', borderRadius: 6, fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>{g.label}</div>
+            </>
+          ) : <Spot s={g.btn} onClick={() => sui.run('NOTE', g.msg)} />;
+        })()}
         {extra.radios?.map((r, gi) => {
           const sel = radios[gi] ?? r.sel;
           return r.items.map((it, ii) => (
@@ -209,6 +233,7 @@ export default function DjScreen() {
       )}
 
       {sui.ui}
+      {guide && <GuideModal start={guide} onClose={() => setGuide(null)} />}
 
       {/* 시연용 화면 이동 메뉴 (피그마 프로토타입의 화면 목록 역할) */}
       {showNav && <div style={{ position: 'fixed', right: 16, bottom: 16, zIndex: 9999, fontSize: 13 }}>

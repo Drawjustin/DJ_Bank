@@ -10,7 +10,9 @@ export type Check = { hit: [number, number, number, number]; box: Box; on: boole
 export type Radio = { items: { hit: [number, number, number, number]; box: Box }[]; sel: number; color: string };
 export type Drop = { hit: [number, number, number, number]; options: string[]; value: [number, number, number, number]; size?: number };
 export type Field = { hit: [number, number, number, number]; placeholder: string; size?: number; enter?: 'LOAD' };
-export type Extra = { back?: HotSpec[]; front?: HotSpec[]; checks?: Check[]; radios?: Radio[]; drops?: Drop[]; fields?: Field[] };
+/** 필수 체크가 모두 켜져야 눌리는 버튼 (all: 전체 선택 체크 번호, hide: 켜지면 가릴 안내 문구 영역) */
+export type Gate = { all?: number; need: number[]; btn: [number, number, number, number]; label: string; to: string; msg: string; hide?: [number, number, number, number] };
+export type Extra = { back?: HotSpec[]; front?: HotSpec[]; checks?: Check[]; radios?: Radio[]; drops?: Drop[]; fields?: Field[]; gate?: Gate };
 
 const N = (x: number, y: number, w: number, h: number, to: string): HotSpec => [x, y, w, h, 'NAVIGATE', to];
 const T = (x: number, y: number, w: number, h: number, msg: string): HotSpec => [x, y, w, h, 'NOTE', msg];
@@ -32,7 +34,7 @@ const pager = (x: number, y: number, w: number, h: number, listTop: number): Hot
 
 // ── 공통 머리말 ──
 /** 01·01-1·01-2·03·03-1·00-a (캡처형, 왼쪽 아이콘 줄 있음) */
-const CHROME_FIND: HotSpec[] = [
+export const CHROME_FIND: HotSpec[] = [
   D(0, 62, 55, 740, 'WEHAGO 앱'),
   ...bankMenus(72, 236, 30, [255, 292, 330, 367, 405], [505, 543, 580, 618, 655]),
   N(72, 715, 236, 30, '01'),
@@ -142,12 +144,16 @@ export const EXTRA: Record<string, Extra> = {
   },
   '03-3': { back: chromeHome([142, 170, 199, 227, 256], [333, 361, 390, 418, 446]) },
   '04': {
-    back: [...HDR, ...SIDE_C_X, svc(1070)],
-    front: [I(1260, 592, 50, 34, 'terms-ai'), I(1260, 652, 50, 34, 'terms-erp'), I(1260, 713, 50, 34, 'terms-alarm'), N(340, 86, 45, 16, '00'), N(390, 86, 45, 16, '01'), ...footer(335, 915)],
-    checks: [
-      { hit: [365, 512, 300, 50], box: [381, 527, 20], on: true, color: '#5b3fd6' },
-      ...[599, 660, 721].map((y): Check => ({ hit: [365, y - 8, 700, 36], box: [369, y, 20], on: true, color: '#5b3fd6' })),
+    front: [
+      I(1224, 782, 74, 36, 'terms-ai'), I(1224, 867, 74, 36, 'terms-erp'), I(1224, 952, 74, 36, 'terms-alarm'),
+      I(1306, 783, 34, 34, 'terms-ai'), I(1306, 868, 34, 34, 'terms-erp'), I(1306, 953, 34, 34, 'terms-alarm'),
+      ...footer(380, 1178),
     ],
+    checks: [
+      { hit: [406, 693, 950, 47], box: [420, 702, 20], on: false, color: '#2f5bea' },
+      ...[790, 875, 960].map((y): Check => ({ hit: [410, y - 14, 800, 48], box: [424, y, 20], on: false, color: '#2f5bea' })),
+    ],
+    gate: { all: 0, need: [1, 2], btn: [1262, 1062, 119, 44], label: '동의하고 다음', to: '05-0', msg: '필수 항목에 동의해 주세요.', hide: [1000, 1066, 180, 36] },
   },
   '05-0': { back: [...HDR, ...SIDE_A_X] },
   '05': {

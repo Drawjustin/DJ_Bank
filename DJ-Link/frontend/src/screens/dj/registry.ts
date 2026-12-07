@@ -3,7 +3,7 @@
  * 모든 화면은 피그마에서 내보낸 이미지 + 클릭 영역(Hot)으로 보여준다.
  * 이미지: src/assets/dj/v2/s<코드>.webp (09·13 화면은 본문·사이드 메뉴·푸터 이미지를 합친 것)
  */
-import { EXTRA } from './extras';
+import { EXTRA, CHROME_FIND } from './extras';
 
 const img = (name: string) => new URL(`../../assets/dj/v2/${name}.webp`, import.meta.url).href;
 
@@ -89,7 +89,7 @@ export const SCREENS: ScreenDef[] = [
   { code: '03-1', title: '공고 상세 · 동의 후', w: 1440, h: 2377, img: img('s03_1'), hot: [...CAP_FIND, ...DETAIL_TOP] },
   { code: '03-2', title: '신청 준비 · 자격 확인 안내', w: 1440, h: 776, img: img('s03_2'), hot: [...CAP_HOME, N(645, 657, 45, 30, '03-3'), N(495, 660, 60, 25, '03-3')] },
   { code: '03-3', title: '신청 준비 · 접수 완료 안내', w: 1440, h: 776, img: img('s03_3'), hot: [...CAP_HOME, N(1080, 408, 53, 30, '09'), N(1031, 408, 42, 30, '03-2'), N(940, 412, 55, 22, '09'), N(905, 478, 110, 42, '09'), N(815, 482, 85, 34, '09')] },
-  { code: '04', title: 'AI 추천 · 이용 동의', w: 1440, h: 1120, img: img('s04'), hot: [...SIDE_C, N(1148, 811, 64, 44, '03'), N(1222, 811, 118, 44, '05-0')] },
+  { code: '04', title: 'AI 추천 · 이용 동의', w: 1440, h: 1298, img: img('s04'), hot: [N(1188, 1062, 64, 44, '03'), N(381, 152, 50, 16, '01'), N(434, 152, 52, 16, '01')] },
   { code: '05-0', title: 'AI 추천 · ERP 정보 불러오는 중', w: 1440, h: 947, img: img('s05_0'), hot: [...SIDE_A], auto: [2500, '05'] },
   { code: '05', title: 'AI 추천 · 기업 정보', w: 1440, h: 1841, img: img('s05'), hot: [...SIDE_A, N(1114, 1599, 64, 44, '04'), N(1187, 1599, 153, 44, '06')] },
   { code: '06', title: 'AI 추천 결과 · 결과 공개', w: 1280, h: 1989, img: img('s06'), hot: [...SIDE_1280, N(295, 420, 282, 40, '07'), ...[674, 917, 1150, 1594].map((y) => N(1003, y, 188, 44, '03-1')), N(984, 1801, 118, 44, '05'), N(1113, 1801, 117, 44, '01')] },
@@ -113,6 +113,38 @@ export const SCREENS: ScreenDef[] = [
 for (const s of SCREENS) {
   const x = EXTRA[s.code];
   if (x) s.hot = [...(x.back ?? []), ...s.hot, ...(x.front ?? [])];
+}
+
+// ── 피그마 화면도 정책자금 찾기와 같은 WEHAGO 머리말·왼쪽 메뉴로 통일 ──
+// 이미지는 본문만 오른쪽(+dx)·아래(+66)로 옮겨 WEHAGO 틀에 붙인 것. 옛 머리말·사이드 메뉴 클릭 영역은 버리고 WEHAGO 틀 영역을 넣는다.
+const WCHROME: HotSpec[] = [...CHROME_FIND, ...CAP_FIND];
+const RECHROME: Record<string, { dx: number; side: number }> = Object.fromEntries([
+  ...['05-0', '05', '07', '07-1', '09', '09-1', '09-2', '09-3', '09-4', '09-5', '10', '12', '13', '13-1', '13-2'].map((c) => [c, { dx: 41, side: 240 }]),
+  ...['06', '06-1'].map((c) => [c, { dx: 131, side: 220 }]),
+]);
+const DY = 66;
+function byCodeRaw(c: string) { return SCREENS.find((s) => s.code === c)!; }
+byCodeRaw('04').hot.unshift(...WCHROME);
+for (const s of SCREENS) {
+  const r = RECHROME[s.code];
+  if (!r) continue;
+  const mv = (h: HotSpec): HotSpec | null => {
+    const [x, y, w, hh, k, d] = h;
+    if (x + w / 2 < r.side || y + hh / 2 < 57) return null;
+    const dest = (k === 'SCROLL' || k === 'LOAD') && d !== '' && !isNaN(Number(d)) ? String(Number(d) + DY) : d;
+    return [x + r.dx, y + DY, w, hh, k, dest];
+  };
+  s.hot = [...WCHROME, ...s.hot.map(mv).filter((h): h is HotSpec => !!h)];
+  s.w = 1440;
+  s.h += DY;
+  const x = EXTRA[s.code];
+  if (x) {
+    const r4 = (a: [number, number, number, number]): [number, number, number, number] => [a[0] + r.dx, a[1] + DY, a[2], a[3]];
+    x.checks?.forEach((c) => { c.hit = r4(c.hit); c.box = [c.box[0] + r.dx, c.box[1] + DY, c.box[2]]; });
+    x.radios?.forEach((g) => g.items.forEach((it) => { it.hit = r4(it.hit); it.box = [it.box[0] + r.dx, it.box[1] + DY, it.box[2]]; }));
+    x.drops?.forEach((d) => { d.hit = r4(d.hit); d.value = r4(d.value); });
+    x.fields?.forEach((f) => { f.hit = r4(f.hit); });
+  }
 }
 
 export const byCode = Object.fromEntries(SCREENS.map((s) => [s.code, s])) as Record<string, ScreenDef>;
