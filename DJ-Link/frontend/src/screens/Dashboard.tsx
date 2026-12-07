@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Abs, Dim, Img, Stage, T } from '../ui';
 import TopBar from '../components/TopBar';
-import NewsPopup from './NewsPopup';
+import { OVERLAY } from './dj/registry';
+
+/** 통합본 00 맨처음 팝업 (WEHAGO 소식, 901×621) 위치와 클릭 영역 */
+const LAUNCH = { x: 510, y: 167 };
+const LAUNCH_SEEN = 'djlink.dj.launchSeen';
 import { POLICY_SUMMARY as P } from '../data/demo';
 import searchEllipse from '../assets/svg/search-ellipse.svg';
 import iconSearch from '../assets/svg/icon-search-white.svg';
@@ -118,7 +122,7 @@ export default function Dashboard() {
     return () => clearTimeout(t);
   }, [alert, showNews]);
 
-  const closeNews = () => { params.delete('popup'); setParams(params, { replace: true }); };
+  const closeNews = () => { sessionStorage.setItem(LAUNCH_SEEN, '1'); params.delete('popup'); setParams(params, { replace: true }); };
   const openFunds = () => nav('/djbank');
 
   return (
@@ -238,7 +242,15 @@ export default function Dashboard() {
       {showNews && (
         <>
           <Dim opacity={0.45} />
-          <NewsPopup x={428} y={111} onClose={closeNews} />
+          <Abs x={LAUNCH.x} y={LAUNCH.y} w={901} h={621} style={{ boxShadow: '0 12px 40px rgba(0,0,0,0.25)', borderRadius: 8, overflow: 'hidden' }}>
+            <img src={OVERLAY.launch} alt="WEHAGO 소식" draggable={false} style={{ display: 'block', width: 901, height: 621 }} />
+            {/* X, 하단 닫기, 하단·배너 '오늘 하루 보지 않기' */}
+            {[[852, 6, 40, 36], [836, 585, 60, 30], [16, 585, 120, 30], [760, 530, 125, 28]].map(([x, y, w, h], i) => (
+              <Abs key={i} x={x} y={y} w={w} h={h} onClick={closeNews} style={{ cursor: 'pointer' }} />
+            ))}
+            {/* AI 맞춤 추천 받기 → DJ Bank 02 AI 맞춤 추천 */}
+            <Abs x={260} y={339} w={178} h={46} onClick={() => { sessionStorage.setItem(LAUNCH_SEEN, '1'); nav('/dj/02'); }} style={{ cursor: 'pointer' }} />
+          </Abs>
         </>
       )}
 
