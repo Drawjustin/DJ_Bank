@@ -63,9 +63,9 @@ function Spot({ s, onClick }: { s: readonly number[]; onClick: () => void }) {
 }
 
 /** 화면에 고정해서 띄우는 이미지 (챗봇 · 카카오톡). 좌표는 이미지 기준, k = 표시 배율 */
-function Floating({ src, w, h, k, style, spots }: { src: string; w: number; h: number; k: number; style: CSSProperties; spots: [number, number, number, number, () => void][] }) {
+function Floating({ src, w, h, k, style, spots, className }: { src: string; w: number; h: number; k: number; style: CSSProperties; spots: [number, number, number, number, () => void][]; className?: string }) {
   return (
-    <div style={{ position: 'fixed', zIndex: 9000, width: w * k, height: h * k, ...style }}>
+    <div className={className} style={{ position: 'fixed', zIndex: 9000, width: w * k, height: h * k, ...style }}>
       <img src={src} alt="" draggable={false} style={{ width: '100%', height: '100%', display: 'block' }} />
       {spots.map(([x, y, sw, sh, fn], i) => (
         <div key={i} role="button" onClick={fn} style={{ position: 'absolute', left: x * k, top: y * k, width: sw * k, height: sh * k, cursor: 'pointer' }} />
@@ -223,11 +223,17 @@ export default function DjScreen() {
   useEffect(() => { bot.current!.setOpen(chat === 'home'); }, [chat]);
   useEffect(() => { bot.current!.render(); }, [shown]);
 
+  /** 안내를 닫는다. AI 추천 결과(06) 안내가 끝나면 카카오톡 알림이 진짜 온 것처럼 오른쪽 아래에 뜬다 */
+  const endTour = () => {
+    const t = tourRef.current;
+    setTour(null);
+    if (t?.kind === '06') window.setTimeout(() => setKakaoToast(true), 900);
+  };
   const tourNext = () => {
     const t = tourRef.current;
     if (!t) return;
     const st = TOURS[t.kind];
-    if (t.i >= st.length - 1) return setTour(null);
+    if (t.i >= st.length - 1) return endTour();
     setTour({ kind: t.kind, i: t.i + 1 });
   };
   const tourPrev = () => {
@@ -267,7 +273,6 @@ export default function DjScreen() {
     if (params.get('notice')) { setBell(true); setParams({}, { replace: true }); }
     const timers: number[] = [];
     if (def.auto) timers.push(window.setTimeout(() => nav(`/dj/${def.auto![1]}`), def.auto[0]));
-    if (code === '07') timers.push(window.setTimeout(() => setKakaoToast(true), 3000));
     // 단계 안내: 화면마다 그 화면만 안내한다 (다른 화면으로 넘어가지 않음). 이번 접속에서 처음 들어온 화면에서 한 번 자동으로 띄운다
     const tk = 'djlink.dj.tour.' + code;
     if (code in TOURS && !sessionStorage.getItem(tk) && !(code === '03' && consented())) {
@@ -342,6 +347,11 @@ export default function DjScreen() {
       {/* 본문 (머리말 · 왼쪽 메뉴 자리를 비워 둔 프레임) */}
       <div style={{ width: 1440, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: H, opacity: fade, transition: fade ? 'opacity .18s ease-out' : 'none' }}>
+        {def.code === '05-0' && (
+          <div style={{ position: 'absolute', left: 881 - 32, top: 503 - 32, width: 64, height: 64, background: '#fff', zIndex: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="djl-spin" style={{ width: 55, height: 55, boxSizing: 'border-box', borderRadius: '50%', border: '4.5px solid #ece9ff', borderTopColor: '#5b41d5', borderRightColor: '#5b41d5', borderBottomColor: '#5b41d5' }} />
+          </div>
+        )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
         {live && (
@@ -432,7 +442,7 @@ export default function DjScreen() {
           );
         })()}
         {tour && readyCode === def.code && TOURS[tour.kind][tour.i].screen === def.code && (
-          <TourLayer kind={tour.kind} step={tour.i} scale={scale} frameH={H} onPrev={tourPrev} onNext={tourNext} onEnd={() => setTour(null)} />
+          <TourLayer kind={tour.kind} step={tour.i} scale={scale} frameH={H} onPrev={tourPrev} onNext={tourNext} onEnd={endTour} />
         )}
         </div>
       </div>
@@ -466,11 +476,12 @@ export default function DjScreen() {
           <div style={{ position: 'absolute', left: 0, top: 0, width: CX, height: SIDE_H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
             <img src={SIDE_IMG[side]} alt="DJ Bank 메뉴" draggable={false} style={{ display: 'block', width: CX, height: SIDE_H }} />
             {SIDE_HOT.map((h, i) => <Spot key={`s${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
-            {/* 관심 공고 아래: 시연을 처음 상태로 되돌린다 */}
+            {/* 관심 공고 아래: 시연을 처음 상태로 되돌린다 (작은 글씨) */}
             <div role="button" onClick={() => setResetAsk(true)} title="동의 · 신청 진행 상황을 처음 상태로 되돌려요"
-              style={{ position: 'absolute', left: 72, top: 779, width: 235, height: 37, display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 9, boxSizing: 'border-box', borderRadius: 8, cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif", fontSize: 15, color: '#3c4048' }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = '#f4f5f8'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
-              <span style={{ color: '#6b7280', width: 14, fontSize: 13 }}>└</span>초기 설정으로 초기화
+              style={{ position: 'absolute', left: 82, top: 812, height: 24, display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif", fontSize: 12.5, color: '#8b93a1' }}
+              onMouseEnter={(e) => { e.currentTarget.style.textDecoration = 'underline'; }} onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></svg>
+              초기 설정으로 초기화
             </div>
           </div>
         </div>
@@ -520,13 +531,13 @@ export default function DjScreen() {
 
       {/* 07 조건 시뮬레이터: 카카오톡 알림 → 채팅창 */}
       {kakaoToast && chat !== 'kakao' && (
-        <Floating src={OVERLAY.kakaoToast} w={360} h={152} k={ck} style={{ right: 0, bottom: 64, boxShadow: '0 6px 20px rgba(0,0,0,0.18)' }} spots={[
+        <Floating className="djl-kakao-in" src={OVERLAY.kakaoToast} w={360} h={152} k={ck} style={{ right: 16, bottom: 16, boxShadow: '0 6px 20px rgba(0,0,0,0.18)' }} spots={[
           [0, 40, 320, 112, () => { setKakaoToast(false); setChat('kakao'); }],
           [320, 4, 40, 34, () => setKakaoToast(false)],
         ]} />
       )}
       {chat === 'kakao' && (
-        <Floating src={OVERLAY.kakaoChat} w={504} h={824} k={Math.min(ck, (window.innerHeight - 80) / 824)} style={{ right: 12, bottom: 60 }} spots={[[430, 20, 40, 36, () => setChat(null)]]} />
+        <Floating src={OVERLAY.kakaoChat} w={504} h={824} k={Math.min(ck, (window.innerHeight - 80) / 824)} style={{ right: 12, bottom: 12 }} spots={[[430, 20, 40, 36, () => setChat(null)]]} />
       )}
 
       {resetAsk && (
@@ -541,6 +552,7 @@ export default function DjScreen() {
           </div>
         </div>
       )}
+      <style>{'@keyframes djlSpin{to{transform:rotate(360deg)}}.djl-spin{animation:djlSpin .9s linear infinite}@keyframes djlKakao{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}.djl-kakao-in{animation:djlKakao .35s ease-out}'}</style>
       {sui.ui}
       {guide && <GuideModal start={guide} onClose={() => setGuide(null)} />}
 
