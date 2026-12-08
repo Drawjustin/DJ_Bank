@@ -228,20 +228,12 @@ export default function DjScreen() {
     if (!t) return;
     const st = TOURS[t.kind];
     if (t.i >= st.length - 1) return setTour(null);
-    if (t.kind === 'ai' && t.i === 1) setChecks(Object.fromEntries((EXTRA['04'].checks ?? []).map((_, k) => [k, true])));
-    const nx = st[t.i + 1];
     setTour({ kind: t.kind, i: t.i + 1 });
-    if (nx.screen !== shownRef.current) go(nx.screen);
   };
   const tourPrev = () => {
     const t = tourRef.current;
     if (!t || t.i === 0) return;
-    const pv = TOURS[t.kind][t.i - 1];
     setTour({ kind: t.kind, i: t.i - 1 });
-    if (pv.screen !== shownRef.current) {
-      if (pv.screen === '03') sessionStorage.removeItem(CONSENT);
-      go(pv.screen);
-    }
   };
 
   // 주소가 바뀌면: 새 그림을 준비한 뒤 한 번에 바꾸고 맨 위로
@@ -276,18 +268,12 @@ export default function DjScreen() {
     const timers: number[] = [];
     if (def.auto) timers.push(window.setTimeout(() => nav(`/dj/${def.auto![1]}`), def.auto[0]));
     if (code === '07') timers.push(window.setTimeout(() => setKakaoToast(true), 3000));
-    // 단계 안내: 안내 중이면 이 화면의 단계로 맞추고, 아니면 공고 상세(동의 전) · 신청 준비에서 자동으로 시작
-    const t = tourRef.current;
-    if (t) {
-      if (code !== '05-0') {
-        const st = TOURS[t.kind];
-        let j = st.findIndex((x, k) => k >= t.i && x.screen === code);
-        if (j < 0) j = st.map((x) => x.screen).lastIndexOf(code, t.i);
-        setTour(j < 0 ? null : { kind: t.kind, i: j });
-      }
-    }
-    if ((!t || t.kind !== 'prep') && code === '12') setTour({ kind: 'prep', i: 0 });
-    if (!t && code === '03' && !consented()) setTour({ kind: 'ai', i: 0 });
+    // 단계 안내: 화면마다 그 화면만 안내한다 (다른 화면으로 넘어가지 않음). 이번 접속에서 처음 들어온 화면에서 한 번 자동으로 띄운다
+    const tk = 'djlink.dj.tour.' + code;
+    if (code in TOURS && !sessionStorage.getItem(tk) && !(code === '03' && consented())) {
+      sessionStorage.setItem(tk, '1');
+      setTour({ kind: code as TourKind, i: 0 });
+    } else setTour(null);
     return () => { alive = false; timers.forEach((t) => window.clearTimeout(t)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);

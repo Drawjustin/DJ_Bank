@@ -6,18 +6,34 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
 export type TourStep = { screen: string; rect: [number, number, number, number]; msg: string };
-export type TourKind = 'ai' | 'prep';
+export type TourKind = '03' | '03-1' | '04' | '05' | '06' | '12';
 
+/** 화면별 안내: 각 화면 안에서만 움직인다 */
 export const TOURS: Record<TourKind, TourStep[]> = {
-  ai: [
-    { screen: '03', rect: [811, 755, 141, 36], msg: '동의하면 우리 회사 기준 AI 요약을 볼 수 있어요.' },
-    { screen: '04', rect: [406, 693, 950, 47], msg: '약관을 확인하고 전체동의를 체크하세요.' },
-    { screen: '04', rect: [1262, 1062, 119, 44], msg: '다음을 누르면 동의가 완료돼요.' },
-    { screen: '05', rect: [1228, 1269, 153, 44], msg: '가져올 정보와 목적을 선택하고\n다음을 누르면 우리 회사 맞춤 추천 결과가 나와요.' },
-    { screen: '06', rect: [381, 543, 1000, 272], msg: '추천 이유와 함께 맞는 공고를 확인하세요.' },
-    { screen: '03-1', rect: [381, 414, 1000, 716], msg: '동의 후 열린 우리 회사 기준 AI 요약이에요.' },
+  '03': [
+    { screen: '03', rect: [381, 317, 289, 44], msg: '관심 공고로 저장하거나, 바로 신청 준비를 시작할 수 있어요.' },
+    { screen: '03', rect: [381, 414, 1000, 528], msg: '우리 회사 기준 AI 요약이 들어갈 자리예요.\n지금은 흐리게 가려져 있어요.' },
+    { screen: '03', rect: [811, 755, 141, 36], msg: '서비스 이용에 동의하면 우리 회사 기준 AI 요약을 볼 수 있어요.' },
   ],
-  prep: [
+  '04': [
+    { screen: '04', rect: [406, 693, 950, 47], msg: '약관을 확인하고 전체동의를 체크하세요.' },
+    { screen: '04', rect: [1262, 1062, 119, 44], msg: '체크한 뒤 [동의하고 다음]을 누르면 동의가 끝나요.' },
+  ],
+  '05': [
+    { screen: '05', rect: [381, 243, 1000, 516], msg: 'AI가 쓸 ERP 기업 정보를 고르세요.\n빼고 싶은 정보는 체크를 풀면 돼요.' },
+    { screen: '05', rect: [381, 783, 1000, 462], msg: '자금이 필요한 이유와 금액, 회사 상황을 적으면\n추천 순위가 더 정확해져요.' },
+    { screen: '05', rect: [1228, 1269, 153, 44], msg: '[AI 맞춤 추천 받기]를 누르면 우리 회사 맞춤 결과가 나와요.' },
+  ],
+  '06': [
+    { screen: '06', rect: [381, 243, 1000, 149], msg: '우리 회사에 맞는 공고 수와, 어떤 조건으로 걸러졌는지 보여드려요.' },
+    { screen: '06', rect: [381, 416, 1000, 88], msg: '조건을 하나 바꾸면 새로 받을 수 있는 공고를 시뮬레이터에서 계산해 볼 수 있어요.' },
+    { screen: '06', rect: [381, 601, 1000, 268], msg: '추천 이유와 함께 맞는 공고를 확인하고, 바로 신청을 시작하세요.' },
+  ],
+  '03-1': [
+    { screen: '03-1', rect: [381, 414, 1000, 716], msg: '동의 후 열린 우리 회사 기준 AI 요약이에요.\n조건별로 충족 여부를 확인하세요.' },
+    { screen: '03-1', rect: [381, 317, 289, 44], msg: '준비가 됐으면 [신청 시작하기]로 신청 준비를 시작하세요.' },
+  ],
+  '12': [
     { screen: '12', rect: [381, 431, 1000, 407], msg: '공고의 조건을 확인하고 맞는 항목을 체크하세요.' },
     { screen: '12', rect: [381, 863, 1000, 456], msg: '준비한 서류를 체크하세요.' },
     { screen: '12', rect: [381, 1343, 1000, 241], msg: '접수 방법을 확인하고 접수처에서 접수하세요.' },
@@ -61,7 +77,7 @@ export function TourLayer({ kind, step, scale, frameH, onPrev, onNext, onEnd }: 
   return (
     <>
       <div style={{ position: 'absolute', left: x - PAD, top: y - PAD, width: w + PAD * 2, height: h + PAD * 2, zIndex: 40, borderRadius: 16, pointerEvents: 'none', boxShadow: '0 0 0 4px #4a86f0, 0 0 0 9999px rgba(31,36,48,.55)', transition: 'all .25s ease' }} />
-      <div ref={card} role="dialog" aria-label={kind === 'ai' ? 'AI 맞춤 추천 안내' : '신청 준비 안내'} style={{ position: 'absolute', left, top, width: CARD_W, zIndex: 41, background: '#fff', borderRadius: 20, padding: '22px 22px 18px', boxShadow: '0 12px 32px rgba(17,24,39,.2)', boxSizing: 'border-box', transition: 'top .25s ease, left .25s ease' }}>
+      <div ref={card} role="dialog" aria-label="이 화면 안내" style={{ position: 'absolute', left, top, width: CARD_W, zIndex: 41, background: '#fff', borderRadius: 20, padding: '22px 22px 18px', boxShadow: '0 12px 32px rgba(17,24,39,.2)', boxSizing: 'border-box', transition: 'top .25s ease, left .25s ease' }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: '#3b6ff0' }}>안내 {step + 1}/{steps.length}</div>
         <p style={{ margin: '8px 0 18px', fontSize: 15, lineHeight: 1.6, color: '#1f2329', whiteSpace: 'pre-line' }}>{s.msg}</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
