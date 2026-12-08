@@ -248,7 +248,10 @@ export default function DjScreen() {
     setKakaoToast(false);
     load(def.img).then(() => {
       if (!alive) return;
-      setFade(0);
+      // 단계 안내 중에는 어두운 막 아래에서 바로 바꾸고, 스크롤은 안내가 맞춘다 (번쩍임 · 맨 위로 튐 방지)
+      const tt = tourRef.current;
+      const touring = !!tt && TOURS[tt.kind][tt.i]?.screen === code;
+      if (!touring) setFade(0);
       setShown(code);
       setView('');
       setLayer(0);
@@ -256,9 +259,9 @@ export default function DjScreen() {
       setRadios({});
       setDrops({});
       setOpenDrop(null);
-      window.scrollTo(0, 0);
+      if (!touring) window.scrollTo(0, 0);
       setReadyCode(code);
-      requestAnimationFrame(() => requestAnimationFrame(() => alive && setFade(1)));
+      if (!touring) requestAnimationFrame(() => requestAnimationFrame(() => alive && setFade(1)));
     });
     setLaunch(code === '00' && !sessionStorage.getItem(LAUNCH_SEEN) && !params.get('guide') && !params.get('notice'));
     if (params.get('guide')) { setGuide(GUIDE_FIRST_SUPPORT); setParams({}, { replace: true }); } else setGuide(null);
@@ -426,6 +429,10 @@ export default function DjScreen() {
         )}
         </div>
       </div>
+      {/* 안내 중 화면을 넘기는 사이에도 막을 걷지 않는다 */}
+      {tour && !(readyCode === def.code && TOURS[tour.kind][tour.i].screen === def.code) && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 52, background: 'rgba(31,36,48,.55)', pointerEvents: 'none' }} />
+      )}
       {/* 안내 중에는 머리말 · 왼쪽 메뉴도 어둡게 */}
       {tour && readyCode === def.code && TOURS[tour.kind][tour.i].screen === def.code && (
         <>

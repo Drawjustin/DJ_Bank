@@ -3,7 +3,7 @@
  * 화면을 어둡게 하고 볼 곳만 밝게 띄운 뒤, 카드로 [안내 끝내기] [이전] [다음]을 보여준다.
  * 좌표는 프레임(1440) 기준. 본문 배율 레이어 안에 그린다.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 export type TourStep = { screen: string; rect: [number, number, number, number]; msg: string };
 export type TourKind = 'ai' | 'prep';
@@ -38,18 +38,22 @@ export function TourLayer({ kind, step, scale, frameH, onPrev, onNext, onEnd }: 
   const [ch, setCh] = useState(170);
   const [x, y, w, h] = s.rect;
 
-  useEffect(() => { if (card.current) setCh(card.current.offsetHeight); }, [kind, step]);
+  useLayoutEffect(() => { if (card.current) setCh(card.current.offsetHeight); }, [kind, step]);
 
   const below = y + h + PAD + GAP;
   const top = below + ch < frameH - 12 ? below : Math.max(130, y - PAD - GAP - ch);
   const left = Math.max(336, Math.min(x, 1440 - CARD_W - 24));
 
   // 볼 곳과 안내 카드가 함께 보이도록 스크롤 (너무 크면 볼 곳 위쪽부터)
-  useEffect(() => {
+  // 화면이 바뀌어 새로 뜰 때는 그리기 전에 바로 맞추고, 같은 화면 안에서는 부드럽게 옮긴다
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (card.current && card.current.offsetHeight !== ch) return; // 카드 높이를 잰 뒤 한 번에 맞춘다
     const vh = window.innerHeight, head = 130 * scale;
     const t0 = Math.min(y - PAD, top) * scale, t1 = Math.max(y + h + PAD, top + ch) * scale;
     const want = t1 - t0 < vh - head - 20 ? t0 - head - (vh - head - (t1 - t0)) / 2 : (y - PAD) * scale - head - 10;
-    window.scrollTo({ top: Math.max(0, want), behavior: 'smooth' });
+    window.scrollTo({ top: Math.max(0, want), behavior: first.current ? 'auto' : 'smooth' });
+    first.current = false;
   }, [kind, step, scale, y, h, top, ch]);
   const last = step === steps.length - 1;
   const btn = { height: 40, padding: '0 16px', border: 0, borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' } as const;
