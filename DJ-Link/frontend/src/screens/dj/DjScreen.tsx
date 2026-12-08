@@ -17,6 +17,7 @@ import { TOURS, TourLayer, type TourKind } from './Tour';
 import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
+import KakaoChat from './KakaoChat';
 
 /** AI 맞춤 추천 이용 동의 (이번 접속 동안 유지) */
 const CONSENT = 'djlink.dj.consent';
@@ -41,10 +42,12 @@ function Mark({ box, on, color, round }: { box: Box; on: boolean; color: string;
 }
 
 /** 피그마 프레임 폭(1440 또는 1280)을 브라우저 폭에 맞춰 통째로 확대·축소 */
+// 1440 프레임을 화면 폭에 꽉 채우면 노트북에서 확대된 느낌이라, 실제 서비스처럼 조금 작게(최대 0.9배) 그리고 남는 폭은 오른쪽 여백으로 둔다
+const fitScale = (w: number) => Math.min(window.innerWidth / (w * 7 / 6), 0.9);
 function useScale(w: number) {
-  const [scale, setScale] = useState(() => window.innerWidth / w);
+  const [scale, setScale] = useState(() => fitScale(w));
   useEffect(() => {
-    const on = () => setScale(window.innerWidth / w);
+    const on = () => setScale(fitScale(w));
     on();
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
@@ -339,6 +342,9 @@ export default function DjScreen() {
 
   // 챗봇 패널은 프레임 기준 크기(315×514)를 화면 배율에 맞춰 오른쪽 위에 띄운다
   const ck = Math.max(scale, 0.75);
+  /** 지금 화면 폭을 프레임 좌표로 (1440보다 넓으면 머리말 오른쪽 아이콘을 오른쪽 끝에 붙인다) */
+  const FW = Math.max(1440, window.innerWidth / scale);
+  const DX = FW - 1440;
   const side = sideOf(def.code);
   const sideH = SIDE_H * scale;
 
@@ -459,16 +465,28 @@ export default function DjScreen() {
       )}
 
       {/* WEHAGO 머리말 (모든 화면 공통, 위에 고정) */}
-      <div style={{ position: 'fixed', left: 0, top: 0, width: 1440, height: CY, transform: `scale(${scale})`, transformOrigin: '0 0', zIndex: 50 }}>
-        <img src={TOP} alt="WEHAGO" draggable={false} style={{ display: 'block', width: 1440, height: CY }} />
-        {(bellRead) && <div style={{ position: 'absolute', left: 1082, top: 12, width: 18, height: 18, borderRadius: '50%', background: '#fff' }} />}
-        {/* 공고 상세 밖에서는 머리말 챗봇 버튼이 WEHAGO AI WE봇 */}
-        {def.code !== '03' && def.code !== '03-1' && (
-          <div style={{ position: 'absolute', left: 1222, top: 9, width: 46, height: 46, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-            <img src={WE_HDR} alt="AI WE봇" style={{ width: 38, height: 38 }} />
+      <div style={{ position: 'fixed', left: 0, top: 0, width: FW, height: CY, transform: `scale(${scale})`, transformOrigin: '0 0', zIndex: 50 }}>
+        {/* 왼쪽(로고) · 가운데(빈 띠, 늘림) · 오른쪽(아이콘 · 프로필, 오른쪽 끝에 붙임) */}
+        <div style={{ position: 'absolute', left: 0, top: 0, width: 900, height: CY, overflow: 'hidden' }}>
+          <img src={TOP} alt="WEHAGO" draggable={false} style={{ display: 'block', width: 1440, maxWidth: 'none', height: CY }} />
+        </div>
+        {DX > 0 && (
+          <div style={{ position: 'absolute', left: 900, top: 0, width: DX + 2, height: CY, background: '#fff', boxSizing: 'border-box', borderBottom: '1px solid #ebebed' }}>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 63, height: 1, background: '#ebebed' }} />
           </div>
         )}
-        {TOP_HOT.map((h, i) => <Spot key={`t${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
+        <div style={{ position: 'absolute', left: DX, top: 0, width: 1440, height: CY, clipPath: 'inset(0 0 0 900px)' }}>
+          <img src={TOP} alt="" draggable={false} style={{ display: 'block', width: 1440, height: CY }} />
+          {(bellRead) && <div style={{ position: 'absolute', left: 1082, top: 12, width: 18, height: 18, borderRadius: '50%', background: '#fff' }} />}
+          {/* 공고 상세 밖에서는 머리말 챗봇 버튼이 WEHAGO AI WE봇 */}
+          {def.code !== '03' && def.code !== '03-1' && (
+            <div style={{ position: 'absolute', left: 1222, top: 9, width: 46, height: 46, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+              <img src={WE_HDR} alt="AI WE봇" style={{ width: 38, height: 38 }} />
+            </div>
+          )}
+          {TOP_HOT.map((h, i) => h[0] >= 900 && <Spot key={`t${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
+        </div>
+        {TOP_HOT.map((h, i) => h[0] < 900 && <Spot key={`l${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
       </div>
       {/* 왼쪽 메뉴 (모든 화면 공통, 왼쪽에 고정) */}
       <div style={{ position: 'fixed', left: 0, top: CY * scale, bottom: 0, width: CX * scale, zIndex: 49, overflowY: 'auto', overflowX: 'hidden', background: `linear-gradient(to right, ${RAIL} 0 ${58 * scale}px, #fff ${58 * scale}px)`, borderRight: '1px solid #ededf2', boxSizing: 'border-box' }}>
@@ -491,7 +509,7 @@ export default function DjScreen() {
       {bell && (
         <>
           <div onClick={() => setBell(false)} style={{ position: 'fixed', inset: 0, zIndex: 55 }} />
-          <div style={{ position: 'fixed', left: 0, top: 0, width: 1440, height: 0, transform: `scale(${scale})`, transformOrigin: '0 0', zIndex: 56 }}>
+          <div style={{ position: 'fixed', left: DX * scale, top: 0, width: 1440, height: 0, transform: `scale(${scale})`, transformOrigin: '0 0', zIndex: 56 }}>
             <NoticePanel onClose={() => setBell(false)} go={go} toast={(m) => sui.run('NOTE', m)} read={bellRead} setRead={setBellRead} />
           </div>
         </>
@@ -530,14 +548,14 @@ export default function DjScreen() {
       )}
 
       {/* 07 조건 시뮬레이터: 카카오톡 알림 → 채팅창 */}
-      {kakaoToast && chat !== 'kakao' && (
+      {kakaoToast && chat !== 'kakao' && code !== '05' && (
         <Floating className="djl-kakao-in" src={OVERLAY.kakaoToast} w={360} h={152} k={ck} style={{ right: 16, bottom: 16, boxShadow: '0 6px 20px rgba(0,0,0,0.18)' }} spots={[
           [0, 40, 320, 112, () => { setKakaoToast(false); setChat('kakao'); }],
           [320, 4, 40, 34, () => setKakaoToast(false)],
         ]} />
       )}
       {chat === 'kakao' && (
-        <Floating src={OVERLAY.kakaoChat} w={504} h={824} k={Math.min(ck, (window.innerHeight - 80) / 824)} style={{ right: 12, bottom: 12 }} spots={[[430, 20, 40, 36, () => setChat(null)]]} />
+        <KakaoChat k={ck} onClose={() => setChat(null)} onDetail={() => { setChat(null); go('03'); }} />
       )}
 
       {resetAsk && (
