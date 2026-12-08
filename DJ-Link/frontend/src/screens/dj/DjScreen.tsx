@@ -74,7 +74,10 @@ function Floating({ src, w, h, k, style, spots }: { src: string; w: number; h: n
 }
 
 /** 없어진 화면 코드 → 지금 쓰는 화면 (예전 링크 호환) */
-const ALIAS: Record<string, string> = { '02': '04', '03-2': '12', '03-3': '12' };
+const ALIAS: Record<string, string> = { '02': '04', '03-2': '12', '03-3': '12', '01-1': '01', '01-2': '01' };
+/** 정책자금 찾기는 실제로 검색 · 필터 · 페이지가 되는 공고 목록(public/ref/policy.html)을 본문에 끼워 넣는다 */
+const POLICY_SRC = `${import.meta.env.BASE_URL}ref/policy.html`;
+const REF_NAV: [RegExp, string][] = [[/^#(home)?$/, '00'], [/^#status/, '09'], [/^#interest/, '10'], [/^#sim/, '07'], [/^#ai-[ps]-consent/, '04'], [/^#ai-[ps]-company/, '05'], [/^#ai-[ps]-result/, '06'], [/^#p-118786$/, '03'], [/^#apply-118786$/, '12'], [/^#p-/, '03'], [/^#apply-/, '12']];
 type SideKey = 'home' | 'policy' | 'status' | 'fund' | 'interest';
 const SIDE_IMG: Record<SideKey, string> = { home: S_HOME, policy: S_POLICY, status: S_STATUS, fund: S_FUND, interest: S_INTEREST };
 const sideOf = (c: string): SideKey => (c === '00' ? 'home' : c.startsWith('13') ? 'fund' : c.startsWith('09') || c === '12' ? 'status' : c === '10' ? 'interest' : 'policy');
@@ -139,6 +142,8 @@ export default function DjScreen() {
   const [tour, setTour] = useState<{ kind: TourKind; i: number } | null>(null);
   /** 그림을 다 받아 화면을 바꾼 뒤의 화면 코드 (안내는 그 다음에 띄운다) */
   const [readyCode, setReadyCode] = useState('');
+  /** 끼워 넣은 정책자금 찾기의 높이 (프레임 기준, 0이면 아직 준비 전) */
+  const [refH, setRefH] = useState(0);
   const tourRef = useRef(tour);
   tourRef.current = tour;
   const shownRef = useRef(shown);
@@ -184,6 +189,23 @@ export default function DjScreen() {
     nav(`/dj/${to}`);
   };
   goRef.current = go;
+
+  // 끼워 넣은 정책자금 찾기에서 오는 신호: 높이 · 스크롤 · 다른 화면으로 이동
+  useEffect(() => {
+    const on = (e: MessageEvent) => {
+      const d = e.data as { djl?: number; h?: number; scroll?: number; nav?: string };
+      if (!d || d.djl !== 1 || e.origin !== window.location.origin) return;
+      if (typeof d.h === 'number' && d.h > 400) setRefH((v) => (Math.abs(v - d.h!) > 2 ? d.h! : v));
+      if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, d.scroll - 130) * (window.innerWidth / 1440), behavior: 'smooth' });
+      if (typeof d.nav === 'string') {
+        if (d.nav === '#guide') { setGuide(GUIDE_FIRST_SUPPORT); return; }
+        const m = REF_NAV.find(([re]) => re.test(d.nav!));
+        if (m) goRef.current(m[1]);
+      }
+    };
+    window.addEventListener('message', on);
+    return () => window.removeEventListener('message', on);
+  }, []);
 
   // 챗봇: 처음 한 번 붙이고, 열림 · 화면이 바뀌면 다시 그린다
   useEffect(() => {
@@ -276,9 +298,10 @@ export default function DjScreen() {
   const extra = EXTRA[def.code] ?? {};
   const hv = def.code === '00' ? (view ? HOME_VIEWS[view] ?? HOME_BASE : HOME_BASE) : null;
   const img = hv ? hv.img : def.img;
-  const H = hv ? hv.h : def.h;
+  const live = def.code === '01';
+  const H = hv ? hv.h : live && refH ? refH : def.h;
   // 머리말 · 왼쪽 메뉴 자리에 있던 옛 클릭 영역은 쓰지 않는다 (공통 틀이 맡음)
-  const hot = (hv ? [...hv.hot, ...BANNER_HOT[layer]] : def.hot).filter(([x, y, w, h]) => x + w / 2 >= CX && y + h / 2 >= CY);
+  const hot = (live && refH ? [] : hv ? [...hv.hot, ...BANNER_HOT[layer]] : def.hot).filter(([x, y, w, h]) => x + w / 2 >= CX && y + h / 2 >= CY);
 
   const onHot = ([, , , , type, dest]: HotSpec, i: number) => {
     if (type === 'NAVIGATE') go(dest);
@@ -310,7 +333,12 @@ export default function DjScreen() {
       {/* 본문 (머리말 · 왼쪽 메뉴 자리를 비워 둔 프레임) */}
       <div style={{ width: 1440, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: H, opacity: fade, transition: fade ? 'opacity .18s ease-out' : 'none' }}>
-        <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: H - CY }} />
+        {!(live && refH) && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
+        {live && (
+          <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
+            <iframe title="정책자금 찾기" src={POLICY_SRC} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
+          </div>
+        )}
         {hv && layer > 0 && (
           <img src={BANNER.imgs[layer]} alt="" draggable={false} style={{ position: 'absolute', left: BANNER.rect[0], top: BANNER.rect[1], width: BANNER.rect[2], height: BANNER.rect[3], zIndex: 2 }} />
         )}
@@ -318,7 +346,7 @@ export default function DjScreen() {
           <Spot key={`${def.code}${view}${layer}-${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />
         ))}
         {/* 체크박스 · 라디오 · 선택 상자 · 입력칸: 누르면 실제처럼 바뀐다 */}
-        {extra.checks?.map((c, i) => {
+        {!(live && refH) && extra.checks?.map((c, i) => {
           const on = checks[i] ?? c.on;
           return (
             <div key={`c${i}`}>
@@ -354,7 +382,7 @@ export default function DjScreen() {
             </div>
           ));
         })}
-        {extra.drops?.map((d, i) => (
+        {!(live && refH) && extra.drops?.map((d, i) => (
           <div key={`d${i}`}>
             {drops[i] && (
               <div style={{ position: 'absolute', left: d.value[0], top: d.value[1], width: d.value[2], height: d.value[3], zIndex: 6, background: '#fff', fontSize: d.size ?? 14, color: '#1f2329', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', overflow: 'hidden', pointerEvents: 'none' }}>{drops[i]}</div>
@@ -369,7 +397,7 @@ export default function DjScreen() {
             )}
           </div>
         ))}
-        {extra.fields?.map((f, i) => (
+        {!(live && refH) && extra.fields?.map((f, i) => (
           <input
             key={`f${i}`}
             onKeyDown={(e) => { if (e.key === 'Enter' && f.enter) sui.run('LOAD', ''); }}
