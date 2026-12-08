@@ -86,7 +86,9 @@ function Floating({ src, w, h, k, style, spots, className }: { src: string; w: n
 /** 없어진 화면 코드 → 지금 쓰는 화면 (예전 링크 호환) */
 const ALIAS: Record<string, string> = { '02': '04', '03-2': '12', '03-3': '12', '01-1': '01', '01-2': '01' };
 /** 정책자금 찾기는 실제로 검색 · 필터 · 페이지가 되는 공고 목록(public/ref/policy.html)을 본문에 끼워 넣는다 */
-const POLICY_SRC = `${import.meta.env.BASE_URL}ref/policy.html`;
+// 배포마다 바뀌는 번들 이름을 붙여 브라우저가 예전 policy.html을 쓰지 않게 한다 (ref/*는 1년 캐시로 올라감)
+const REF_V = encodeURIComponent(new URL(import.meta.url).pathname.split('/').pop() ?? '1');
+const POLICY_SRC = `${import.meta.env.BASE_URL}ref/policy.html?v=${REF_V}`;
 const REF_NAV: [RegExp, string][] = [[/^#(home)?$/, '00'], [/^#status/, '09'], [/^#interest/, '10'], [/^#sim/, '07'], [/^#ai-[ps]-consent/, '04'], [/^#ai-[ps]-company/, '05'], [/^#ai-[ps]-result/, '06'], [/^#p-118786$/, '03'], [/^#apply-118786$/, '12'], [/^#p-/, '03'], [/^#apply-/, '12']];
 type SideKey = 'home' | 'policy' | 'status' | 'fund' | 'interest';
 const SIDE_IMG: Record<SideKey, string> = { home: S_HOME, policy: S_POLICY, status: S_STATUS, fund: S_FUND, interest: S_INTEREST };
@@ -316,6 +318,8 @@ export default function DjScreen() {
   const extra = coded ? {} : EXTRA[def.code] ?? {};
   const hv = def.code === '00' ? (view ? HOME_VIEWS[view] ?? HOME_BASE : HOME_BASE) : null;
   const kbGone = def.code === '10' && !kbOn;
+  // K-뷰티론 2회차 신청: 작성중이면 이어서 작성, 접수 완료면 신청 현황
+  const kb2 = sessionStorage.getItem(KB2);
   const img = hv ? hv.img : kbGone ? S10_NOKB : def.img;
   // 정책자금 찾기(01) · 조건 시뮬레이터(07)는 실제로 동작하는 참고 프로토타입을 끼워 넣는다
   const live = def.code === '01' || def.code === '07';
@@ -342,6 +346,7 @@ export default function DjScreen() {
 
   const onHot = ([, , , , type, dest]: HotSpec, i: number) => {
     if (type === 'KBSAVE') return setKb(!kbOn);
+    if (type === 'APPLY') return go(kb2 === 'done' ? '09-2' : '12');
     if (type === 'NAVIGATE') go(dest);
     else if (type === 'URL') window.open(dest, '_blank', 'noopener');
     else if (type === 'SCROLL') window.scrollTo({ top: Number(dest) * scale, behavior: 'smooth' });
@@ -406,6 +411,12 @@ export default function DjScreen() {
         )}
         {!kbOn && def.code === '06' && (
           <div style={{ position: 'absolute', left: 1226, top: 622, width: 132, height: 36, zIndex: 3, boxSizing: 'border-box', borderRadius: 8, background: '#fff', border: '1px solid #d0d5dd', color: '#374151', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>관심 공고 저장</div>
+        )}
+        {kb2 && (def.code === '03' || def.code === '03-1') && (
+          <div style={{ position: 'absolute', left: 551, top: 317, width: 119, height: 44, zIndex: 3, boxSizing: 'border-box', borderRadius: 10, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1.5px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 14.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff', letterSpacing: -0.3 }}>{kb2 === 'done' ? '신청 현황 보기' : '이어서 작성하기'}</div>
+        )}
+        {kb2 && def.code === '06' && (
+          <div style={{ position: 'absolute', left: 1226, top: 666, width: 132, height: 36, zIndex: 3, boxSizing: 'border-box', borderRadius: 8, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>{kb2 === 'done' ? '접수 완료' : '이어서 작성'}</div>
         )}
         {kbGone && (
           <>
