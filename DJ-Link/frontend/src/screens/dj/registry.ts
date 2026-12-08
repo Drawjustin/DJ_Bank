@@ -14,7 +14,7 @@ const img2 = (name: string) => new URL(`../../assets/dj/v2/${name}.webp`, import
  * NAVIGATE: 화면 이동 / URL: 새 창 / SCROLL: 같은 화면 y 위치로 / NOTE: 짧은 안내 / CHAT: AI 챗봇 열기('kakao'면 카카오톡 채팅창) / MAIN: WEHAGO 메인
  * NOTICE: 상세 내용 창(notices.ts) / DENY: 권한 안내 창 / LOAD: 잠깐 불러오는 표시(+대상 y로 스크롤) / TOGGLE: '켜짐|꺼짐' 안내 번갈아 / CONFIRM: '질문|완료' 확인 창 / PROFILE: 내 정보 메뉴
  */
-export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN' | 'NOTICE' | 'DENY' | 'LOAD' | 'TOGGLE' | 'CONFIRM' | 'PROFILE' | 'VIEW' | 'LAYER' | 'GUIDE' | 'BELL', string];
+export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN' | 'NOTICE' | 'DENY' | 'LOAD' | 'TOGGLE' | 'CONFIRM' | 'PROFILE' | 'VIEW' | 'LAYER' | 'GUIDE' | 'BELL' | 'KBSAVE', string];
 
 export type ScreenDef = {
   code: string;
@@ -76,7 +76,7 @@ const cards = (y0: number, dy: number): HotSpec[] =>
   [0, 1, 2].flatMap((r) => [360, 713, 1067].map((x) => N(x, y0 + dy * r, 336, 250, '03')));
 /** 03·03-1 공고 상세 위쪽 */
 const DETAIL_TOP: HotSpec[] = [
-  [381, 317, 160, 44, 'TOGGLE', '관심 공고에서 뺐어요.|관심 공고에 저장했어요.'], N(551, 317, 119, 44, '12'), N(430, 150, 121, 19, '01'),
+  [381, 317, 160, 44, 'KBSAVE', ''], N(551, 317, 119, 44, '12'), N(430, 150, 121, 19, '01'),
   [680, 317, 184, 44, 'URL', 'https://digital.kosmes.or.kr/dh/map/main.do'],
 ];
 

@@ -949,9 +949,9 @@ body.gm-on{overflow:hidden}
 /* DJ Link 앱 안에 끼워 넣는 정책자금 찾기 (iframe). 목록·검색·상세만 이 안에서, 나머지 이동은 부모 앱으로 넘긴다 */
 (function(){
   var KV='118786';
-  function ok(h){ h=(h||'').replace(/^#/,''); if(h==='policy'||h==='subsidy') return true; var m=h.match(/^(p|apply)-(\d+)$/); return !!(m && m[2]!==KV); }
+  function ok(h){ h=(h||'').replace(/^#/,''); if(h==='policy'||h==='subsidy'||h==='sim') return true; var m=h.match(/^(p|apply)-(\d+)$/); return !!(m && m[2]!==KV); }
   if(!ok(location.hash)) history.replaceState(null,'','#policy');
-  window.__djlLast='#policy';
+  window.__djlLast=location.hash||'#policy';
   function post(o){ try{ parent.postMessage(Object.assign({djl:1},o),'*'); }catch(e){} }
   window.addEventListener('hashchange',function(e){
     if(ok(location.hash)){ window.__djlLast=location.hash; return; }
@@ -1196,11 +1196,11 @@ function checklist(p) {
 const dl = (p) => DJM.daysLeft(p, TODAY);
 const progOf = (a) => { const p = byId.get(a.id); if (!p) return 0; const L = checklist(p); return Math.round(L.filter((c) => a.checks && a.checks[c[0]]).length / L.length * 100); };
 
-if (store.get('seedV', '') !== 'r28') { S.saved = null; S.apps = null; S.profile = clone(DEF_PROFILE); store.set('profile', S.profile); store.set('seedV', 'r28'); }
+if (store.get('seedV', '') !== 'r29') { S.saved = null; S.apps = null; S.profile = clone(DEF_PROFILE); store.set('profile', S.profile); store.set('seedV', 'r29'); }
 if (S.apps) { const w = S.apps.filter((a) => a.status === '작성중' && byId.has(a.id)); if (w.length && w.every((a) => (dl(byId.get(a.id)) ?? 0) < 0)) { S.saved = null; S.apps = null; } }
 if (S.saved === null || S.apps === null) {
   const rp = evalKind('p').relevant, rs = evalKind('s').relevant, all = evalKind(null).relevant;
-  S.saved = [...rp.slice(0, 3), ...rs.slice(0, 2)].map((r) => r.p.id);
+  S.saved = [...rp.slice(0, 3), ...rs.slice(0, 2)].map((r) => r.p.id).filter((id) => !/118786$/.test(id));
   const used = new Set();
   const pick = (list) => { const r = list.find((x) => !used.has(x.p.id)); if (r) used.add(r.p.id); return r; };
   let soon = all.filter((r) => { const d = DJM.daysLeft(r.p, TODAY); return d !== null && d >= 1 && d <= 9; }).sort((a, b) => DJM.daysLeft(a.p, TODAY) - DJM.daysLeft(b.p, TODAY));
@@ -1267,6 +1267,8 @@ function statusBadge(p) {
 }
 const TONE = { '작성중': 'bn', '접수 완료': 'bb', '심사중': 'bo', '선정': 'bg', '미선정': 'br' };
 const isSaved = (id) => S.saved.includes(id);
+/* DJ Link 앱과 K-뷰티론 관심 공고 저장 상태를 맞춘다 (처음엔 저장 안 됨) */
+(function () { try { const kb = [...byId.keys()].find((id) => /118786$/.test(id)); if (!kb) return; const on = sessionStorage.getItem('djlink.dj.kbSave') === '1'; if (on && !S.saved.includes(kb)) S.saved.unshift(kb); if (!on && S.saved.includes(kb)) S.saved = S.saved.filter((x) => x !== kb); save(); } catch (e) { /* storage off */ } })();
 const appOf = (id) => S.apps.find((a) => a.id === id);
 const bmBtn = (p) => '<button type="button" class="bm' + (isSaved(p.id) ? ' on' : '') + '" data-act="bm" data-id="' + p.id + '" aria-pressed="' + isSaved(p.id) + '" aria-label="' + (isSaved(p.id) ? '관심 공고 해제' : '관심 공고 저장') + '">' + ic('bm', 16, isSaved(p.id) ? 'currentColor' : 'none') + '</button>';
 const kindBadge = (p) => p.k === 'p' ? '<span class="badge bb">정책자금</span>' : '<span class="badge bk">보조금 지원 사업</span>';
@@ -1308,7 +1310,7 @@ function startApp(id) {
   if (!appOf(id)) { S.apps.unshift({ id, status: '작성중', checks: {}, date: iso(TODAY) }); save(); }
   location.hash = '#apply-' + num(byId.get(id));
 }
-function toggleSave(id) { if (isSaved(id)) { S.saved = S.saved.filter((x) => x !== id); snack('관심 공고에서 뺐어요'); } else { S.saved.unshift(id); snack('관심 공고에 저장했어요'); } save(); }
+function toggleSave(id) { if (isSaved(id)) { S.saved = S.saved.filter((x) => x !== id); snack('관심 공고에서 뺐어요'); } else { S.saved.unshift(id); snack('관심 공고에 저장했어요'); } save(); if (/118786$/.test(id)) { try { sessionStorage.setItem('djlink.dj.kbSave', isSaved(id) ? '1' : '0'); } catch (e) { /* storage off */ } } }
 // 신청 버튼: 아직 없으면 신청 시작, 작성중이면 이어서 작성, 그 밖의 상태면 신청 현황
 function applyBtn(p, cls, full) {
   const a = appOf(p.id);

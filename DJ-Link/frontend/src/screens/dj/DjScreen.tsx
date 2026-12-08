@@ -18,10 +18,16 @@ import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
 import KakaoChat from './KakaoChat';
+import S10_NOKB from '../../assets/dj/c/s10_nokb.webp';
 
 /** AI 맞춤 추천 이용 동의 (이번 접속 동안 유지) */
 const CONSENT = 'djlink.dj.consent';
 const consented = () => sessionStorage.getItem(CONSENT) === '1';
+/** K-뷰티론 관심 공고 저장 (처음엔 저장 안 됨). 끼워 넣은 공고 목록(public/ref)도 같은 값을 본다 */
+const KBS = 'djlink.dj.kbSave';
+const kbSaved = () => sessionStorage.getItem(KBS) === '1';
+/** 관심 공고(10)에서 K-뷰티론 카드(프레임 y 870~1131)를 뺀 그림 */
+const KB10 = { top: 870, cut: 260.5 };
 /** 챗봇 안 링크(참고 프로토타입 주소) → 이 앱 화면 */
 const BOT_LINK: [RegExp, string][] = [[/^#policy/, '01'], [/^#status/, '09'], [/^#interest/, '10'], [/^#ai-p-consent/, '04'], [/^#ai-p-result/, '06'], [/^#apply-/, '12'], [/^#p-/, '03']];
 
@@ -124,6 +130,8 @@ function load(src: string) {
 export default function DjScreen() {
   const { code = '00' } = useParams();
   const scale = useScale(1440);
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   // 지금 보여주는 화면: 새 화면 그림이 다 그려질 준비가 되면 바꾼다
@@ -148,6 +156,7 @@ export default function DjScreen() {
   const [readyCode, setReadyCode] = useState('');
   /** 끼워 넣은 정책자금 찾기의 높이 (프레임 기준, 0이면 아직 준비 전) */
   const [refH, setRefH] = useState(0);
+  const [kbOn, setKbOn] = useState(kbSaved);
   /** 코드로 그린 신청 현황의 높이 */
   const [statusH, setStatusH] = useState(0);
   const [resetAsk, setResetAsk] = useState(false);
@@ -195,6 +204,8 @@ export default function DjScreen() {
     if (c === '09-2' && shownRef.current === '12') sessionStorage.setItem(KB2, 'done');
     let to = ALIAS[c] ?? c;
     if (to === '03' && consented()) to = '03-1';
+    // 이용 동의는 한 번 하면 다시 묻지 않는다 (기업 정보 화면의 [이전]으로 돌아갈 때만 보여준다)
+    if (to === '04' && consented() && shownRef.current !== '05') to = '05-0';
     if (to === shown && to === code) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     nav(`/dj/${to}`);
   };
@@ -206,7 +217,7 @@ export default function DjScreen() {
       const d = e.data as { djl?: number; h?: number; scroll?: number; nav?: string };
       if (!d || d.djl !== 1 || e.origin !== window.location.origin) return;
       if (typeof d.h === 'number' && d.h > 400) setRefH((v) => (Math.abs(v - d.h!) > 2 ? d.h! : v));
-      if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, d.scroll - 130) * (window.innerWidth / 1440), behavior: 'smooth' });
+      if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, d.scroll - 130) * scaleRef.current, behavior: 'smooth' });
       if (typeof d.nav === 'string') {
         if (d.nav === '#guide') { setGuide(GUIDE_FIRST_SUPPORT); return; }
         const m = REF_NAV.find(([re]) => re.test(d.nav!));
@@ -254,6 +265,8 @@ export default function DjScreen() {
     setChat((v) => (v === 'home' ? v : null));
     setBell(false);
     setKakaoToast(false);
+    setKbOn(kbSaved());
+    setRefH(0);
     load(def.img).then(() => {
       if (!alive) return;
       // 단계 안내 중에는 어두운 막 아래에서 바로 바꾸고, 스크롤은 안내가 맞춘다 (번쩍임 · 맨 위로 튐 방지)
@@ -302,13 +315,33 @@ export default function DjScreen() {
   const coded = /^09(-[1-4])?$/.test(def.code);
   const extra = coded ? {} : EXTRA[def.code] ?? {};
   const hv = def.code === '00' ? (view ? HOME_VIEWS[view] ?? HOME_BASE : HOME_BASE) : null;
-  const img = hv ? hv.img : def.img;
-  const live = def.code === '01';
-  const H = hv ? hv.h : live && refH ? refH : coded && statusH ? statusH : def.h;
+  const kbGone = def.code === '10' && !kbOn;
+  const img = hv ? hv.img : kbGone ? S10_NOKB : def.img;
+  // 정책자금 찾기(01) · 조건 시뮬레이터(07)는 실제로 동작하는 참고 프로토타입을 끼워 넣는다
+  const live = def.code === '01' || def.code === '07';
+  const H = hv ? hv.h : live && refH ? refH : coded && statusH ? statusH : kbGone ? def.h - KB10.cut : def.h;
   // 머리말 · 왼쪽 메뉴 자리에 있던 옛 클릭 영역은 쓰지 않는다 (공통 틀이 맡음)
-  const hot = (live && refH || coded ? [] : hv ? [...hv.hot, ...BANNER_HOT[layer]] : def.hot).filter(([x, y, w, h]) => x + w / 2 >= CX && y + h / 2 >= CY);
+  const hot = (live && refH || coded ? [] : hv ? [...hv.hot, ...BANNER_HOT[layer]] : kbGone
+    ? def.hot.filter(([, y, , h]) => y + h / 2 < KB10.top || y + h / 2 >= KB10.top + KB10.cut).map((t): HotSpec => (t[1] >= KB10.top + KB10.cut ? [t[0], t[1] - KB10.cut, t[2], t[3], t[4], t[5]] : t))
+    : def.hot).filter(([x, y, w, h]) => x + w / 2 >= CX && y + h / 2 >= CY);
+  const setKb = (on: boolean) => {
+    sessionStorage.setItem(KBS, on ? '1' : '0');
+    try {
+      const raw = localStorage.getItem('djb2:saved');
+      const arr: string[] | null = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(arr)) {
+        const id = 'PBLN_000000000118786';
+        const next = arr.filter((x) => !/118786$/.test(x));
+        if (on) next.unshift(id);
+        localStorage.setItem('djb2:saved', JSON.stringify(next));
+      }
+    } catch { /* storage off */ }
+    setKbOn(on);
+    sui.run('NOTE', on ? '관심 공고에 저장했어요.' : '관심 공고에서 뺐어요.');
+  };
 
   const onHot = ([, , , , type, dest]: HotSpec, i: number) => {
+    if (type === 'KBSAVE') return setKb(!kbOn);
     if (type === 'NAVIGATE') go(dest);
     else if (type === 'URL') window.open(dest, '_blank', 'noopener');
     else if (type === 'SCROLL') window.scrollTo({ top: Number(dest) * scale, behavior: 'smooth' });
@@ -362,8 +395,23 @@ export default function DjScreen() {
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
-            <iframe title="정책자금 찾기" src={POLICY_SRC} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
+            <iframe key={def.code} title={def.title} src={def.code === '07' ? `${POLICY_SRC}#sim` : POLICY_SRC} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
           </div>
+        )}
+        {/* K-뷰티론 관심 공고: 저장 안 된 모습 (그림의 '저장됨' 단추를 덮는다) */}
+        {!kbOn && (def.code === '03' || def.code === '03-1') && (
+          <div style={{ position: 'absolute', left: 381, top: 317, width: 160, height: 44, zIndex: 3, boxSizing: 'border-box', borderRadius: 10, background: '#fff', border: '1.5px solid #2e5cea', color: '#2e5cea', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>
+            <svg width="12" height="15" viewBox="0 0 12 15"><path d="M1.2 1.2h9.6v12.2L6 10.3l-4.8 3.1z" fill="none" stroke="#2e5cea" strokeWidth="1.8" strokeLinejoin="round" /></svg>관심 공고 저장
+          </div>
+        )}
+        {!kbOn && def.code === '06' && (
+          <div style={{ position: 'absolute', left: 1226, top: 622, width: 132, height: 36, zIndex: 3, boxSizing: 'border-box', borderRadius: 8, background: '#fff', border: '1px solid #d0d5dd', color: '#374151', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>관심 공고 저장</div>
+        )}
+        {kbGone && (
+          <>
+            <div style={{ position: 'absolute', left: 510, top: 184, width: 11, height: 20, zIndex: 3, background: '#f1effd', color: '#584b9f', fontSize: 15, fontWeight: 700, lineHeight: '20px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
+            <div style={{ position: 'absolute', left: 423.5, top: 271, width: 10, height: 21, zIndex: 3, background: '#202329', color: '#fff', fontSize: 15, fontWeight: 700, lineHeight: '21px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
+          </>
         )}
         {hv && layer > 0 && (
           <img src={BANNER.imgs[layer]} alt="" draggable={false} style={{ position: 'absolute', left: BANNER.rect[0], top: BANNER.rect[1], width: BANNER.rect[2], height: BANNER.rect[3], zIndex: 2 }} />
