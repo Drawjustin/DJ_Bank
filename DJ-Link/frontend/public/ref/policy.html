@@ -1035,12 +1035,12 @@ body.gm-on{overflow:hidden}
     digital: { label: '디지털 전환', re: /디지털 ?전환|스마트공장|스마트제조|DX|AX|정보화|클라우드|AI ?(솔루션|도입|바우처|활용)/ }
   };
   const OPTIONS = {
-    p: [['운전자금 (인건비 · 원자재)', ['fund']], ['시설 · 설비 투자', ['facility']], ['연구개발 (R&D)', ['rnd']], ['수출 · 해외 진출', ['export']], ['고용 · 채용', ['hire']]],
+    p: [['운전자금 (위탁생산 · 부자재 발주)', ['fund']], ['시설 · 설비 투자', ['facility']], ['연구개발 (R&D)', ['rnd']], ['수출 · 해외 진출', ['export']], ['고용 · 채용', ['hire']]],
     s: [['스마트공장 · 디지털 전환', ['digital']], ['수출 · 판로 개척', ['export', 'sales']], ['연구개발 (R&D)', ['rnd']], ['인력 채용', ['hire']], ['시설 · 환경 개선', ['facility']]]
   };
   const MEMO = [[/수출|해외|바이어/, 'export'], [/채용|고용|인력|청년/, 'hire'], [/원자재|운전자금|인건비|자금이 필요/, 'fund'], [/설비|시설|자동화|공장/, 'facility'], [/개발|R&D|연구|신제품/, 'rnd'], [/온라인|판로|마케팅|홍보/, 'sales'], [/디지털|스마트|AI/, 'digital']];
   const FLAGS = {
-    youth: { label: '만 34세 이하 청년 1명 추가 채용', short: '청년 채용 계획', now: '청년 근로자 3명', level: '쉬움', re: /청년/, re2: /고용|채용|일자리|인턴|근로/ },
+    youth: { label: '만 34세 이하 청년 1명 추가 채용', short: '청년 채용 계획', now: '청년 근로자 4명', level: '쉬움', re: /청년/, re2: /고용|채용|일자리|인턴|근로/ },
     venture: { label: '벤처기업 인증 받기', short: '벤처기업 인증', now: '인증 없음', level: '보통', re: /벤처기업|벤처 ?인증|벤처확인|벤처투자|창업벤처/ },
     lab: { label: '기업부설연구소 설립', short: '기업부설연구소', now: '연구소 없음', level: '보통', re: /기업부설연구소|연구전담부서|부설연구소|연구소 보유/ },
     export: { label: '첫 수출 실적 만들기', short: '수출 실적', now: '수출 실적 없음', level: '어려움', re: /수출실적|수출 실적|수출기업|수출초보|수출유망|수출바우처|무역보험|수출신용/ },
@@ -1090,7 +1090,7 @@ body.gm-on{overflow:hidden}
     return (p._l = best || null);
   }
   const won = (n) => n >= 1e8 ? (Math.round(n / 1e7) / 10).toString().replace(/\.0$/, '') + '억 원' : Math.round(n / 1e4).toLocaleString('ko-KR') + '만 원';
-  const AMOUNT_MIN = { '5천만 원 미만': 0, '5천만 원 ~ 1억 원': 5e7, '1억 원 ~ 3억 원': 1e8, '3억 원 이상': 3e8, '3천만 원 미만': 0, '3천만 원 ~ 1억 원': 3e7 };
+  const AMOUNT_MIN = { '5천만 원 미만': 0, '5천만 원 ~ 1억 원': 5e7, '1억 원 ~ 3억 원': 1e8, '1억 원 ~ 1억 5천만 원': 1e8, '1억 5천만 원 ~ 3억 원': 1.5e8, '3억 원 이상': 3e8, '3천만 원 미만': 0, '3천만 원 ~ 1억 원': 3e7 };
   const EXP_REQ = /수출실적\s*(이|을|보유|있는)|직수출\s*실적|전년도\s*수출(액|실적)|수출액\s*\d|수출실적\s*\d|수출\s*실적\s*(이|을|보유|있는)/;
   const EXP_NEW = /수출\s*초보|수출\s*첫걸음|내수기업|수출기업화|수출\s*준비|수출\s*희망|수출\s*경험이?\s*없/;
   function score(p, prof, flags, keys, kind) {
@@ -1167,9 +1167,9 @@ const store = {
   set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch (e) { /* storage off */ } },
   clear() { try { Object.keys(localStorage).filter((k) => k.indexOf(PREFIX) === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage off */ } }
 };
-const DEF_PROFILE = { name: '김하늘', title: '대표', company: '(주)탐라코스랩', cash: 180000000, opProfit: '1억 1,000만 원', youth: 3, women: true, region: '제주', regionOn: true, regionLabel: '제주특별자치도 제주시', industry: '제조업 · 화장품', industryOn: true, est: '2021-06', estOn: true, revenue: '14.2억 원 (2025년)', revOn: true, employees: 8, empOn: true, exportOn: false, exportRec: '없음 · 내년 상반기 미국 온라인몰 입점으로 첫 수출 준비 중',
-  picks: { p: ['운전자금 (인건비 · 원자재)', '수출 · 해외 진출'], s: ['스마트공장 · 디지털 전환', '수출 · 판로 개척'] }, amount: { p: '5천만 원 ~ 1억 원', s: '3천만 원 ~ 1억 원' },
-  memo: '내년 상반기 미국 온라인몰 입점으로 첫 수출을 준비 중이라 원자재를 미리 사야 해서 운전자금이 필요해요.' };
+const DEF_PROFILE = { name: '김하늘', title: '대표', company: '(주)탐라코스랩', cash: 180000000, opProfit: '1억 1,000만 원', youth: 4, women: true, region: '제주', regionOn: true, regionLabel: '제주특별자치도 제주시', industry: '제조업 · 화장품', industryOn: true, est: '2021-06', estOn: true, revenue: '14.2억 원 (2025년)', revOn: true, employees: 11, empOn: true, exportOn: false, exportRec: '없음 · 미국 온라인몰 입점 계약 체결, 2027년 상반기 첫 선적 예정',
+  picks: { p: ['운전자금 (위탁생산 · 부자재 발주)', '수출 · 해외 진출'], s: ['스마트공장 · 디지털 전환', '수출 · 판로 개척'] }, amount: { p: '1억 원 ~ 1억 5천만 원', s: '3천만 원 ~ 1억 원' },
+  memo: '내년 상반기 미국 온라인몰 입점용 신제품(세럼 2종) 초도 물량을 국내 OEM사에 발주했어요. 발주 금액은 1억 3,200만 원, 납기는 2027년 4월이고, 대금을 1~2월에 나눠서 줘야 해서 운전자금이 필요해요.' };
 const listDef = () => ({ q: '', kind: 'all', cat: '전체', region: '전국', open: true, noApp: false, adv: false, amin: '', amax: '', amtNone: false, pfrom: '', pto: '', size: '', tgs: [], inds: [], view: 'grid', sort: 'v', page: 1 });
 const S = {
   profile: store.get('profile', clone(DEF_PROFILE)), consent: store.get('consent', {}), saved: store.get('saved', null), apps: store.get('apps', null),
@@ -1196,7 +1196,7 @@ function checklist(p) {
 const dl = (p) => DJM.daysLeft(p, TODAY);
 const progOf = (a) => { const p = byId.get(a.id); if (!p) return 0; const L = checklist(p); return Math.round(L.filter((c) => a.checks && a.checks[c[0]]).length / L.length * 100); };
 
-if (store.get('seedV', '') !== 'r27') { S.saved = null; S.apps = null; S.profile = clone(DEF_PROFILE); store.set('profile', S.profile); store.set('seedV', 'r27'); }
+if (store.get('seedV', '') !== 'r28') { S.saved = null; S.apps = null; S.profile = clone(DEF_PROFILE); store.set('profile', S.profile); store.set('seedV', 'r28'); }
 if (S.apps) { const w = S.apps.filter((a) => a.status === '작성중' && byId.has(a.id)); if (w.length && w.every((a) => (dl(byId.get(a.id)) ?? 0) < 0)) { S.saved = null; S.apps = null; } }
 if (S.saved === null || S.apps === null) {
   const rp = evalKind('p').relevant, rs = evalKind('s').relevant, all = evalKind(null).relevant;
@@ -1702,7 +1702,7 @@ function companyView(kind) {
   const f = S.profile;
   const opts = DJM.OPTIONS[kind];
   const cnt = ERP_ROWS.filter((r) => f[r[0]]).length;
-  const amts = kind === 'p' ? ['5천만 원 미만', '5천만 원 ~ 1억 원', '1억 원 ~ 3억 원', '3억 원 이상'] : ['3천만 원 미만', '3천만 원 ~ 1억 원', '1억 원 ~ 3억 원', '3억 원 이상'];
+  const amts = kind === 'p' ? ['5천만 원 미만', '5천만 원 ~ 1억 원', '1억 원 ~ 1억 5천만 원', '1억 5천만 원 ~ 3억 원', '3억 원 이상'] : ['3천만 원 미만', '3천만 원 ~ 1억 원', '1억 원 ~ 3억 원', '3억 원 이상'];
   return '<div class="wrap"><div class="crumb">지원사업 › ' + KIND[kind].name + ' › AI 맞춤형 추천</div>' + stepper(2) +
     '<section class="sec" aria-label="ERP 정보"><div class="row between"><div><h1 style="margin:0;font-size:20px">ERP에서 가져올 정보를 골라주세요</h1><p class="lead" style="margin-top:4px">선택한 정보만 AI가 사용해요. 소재지를 빼면 전국 공고만, 근로자 수를 빼면 소상공인 대상 공고는 제외돼요. 수출 실적을 공유하면 수출 실적이 있어야 하는 공고는 빼고, 수출 첫걸음 기업 대상 공고를 앞으로 올려요.</p></div><span class="badge bp" style="padding:4px 12px">' + cnt + '개 선택됨</span></div><div>' +
     ERP_ROWS.map((r) => '<label class="erp"><input type="checkbox" id="erp-' + r[0] + '" data-act="erp" data-v="' + r[0] + '"' + (f[r[0]] ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--purple);margin:0"><span>' + r[1] + '</span><span class="v' + (f[r[0]] ? '' : ' off') + '">' + (f[r[0]] ? esc(r[2](f)) : '선택하면 가져와요') + '</span></label>').join('') + '</div><p class="muted" style="margin:0">예시 회사 정보예요. 실제 서비스에서는 WEHAGO ERP 값이 채워져요.</p></section>' +

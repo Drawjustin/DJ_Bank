@@ -1,0 +1,200 @@
+/**
+ * 09 신청 현황 (코드로 그린 화면)
+ * 처음 들어오면 작성중 0 · 접수 완료 0 · 심사중 0 · 선정 완료 10.
+ * K-뷰티론 2회차는 [신청 시작하기]를 누르면 작성중, 신청 준비에서 [접수를 마쳤어요]를 누르면 접수 완료로 바뀐다.
+ * 페르소나: (주)탐라코스랩 (가상 회사). 좌표는 프레임(1440) 기준, 본문 폭 1000.
+ */
+import { useLayoutEffect, useRef, useState } from 'react';
+import FOOT from '../../assets/dj/c/foot.webp';
+
+/** K-뷰티론 2회차 진행 상태 ('' 아직 없음 · draft 작성중 · done 접수 완료) */
+export const KB2 = 'djlink.dj.kb2';
+/** 목록에서 지운 공고 */
+const HIDE = 'djlink.dj.hide';
+
+export type Stage = 'draft' | 'done' | 'review' | 'won';
+type App = {
+  id: string; stage: Stage; kind: '정책자금' | '보조금 지원 사업'; tags: string[]; open?: boolean;
+  t: string; org: string; what: string; start: string; period: string; to?: string;
+};
+
+/** 2024~2026 선정된 10건 (페르소나 신청 이력에서 고름) */
+const WON: App[] = [
+  { id: 'kb1', stage: 'won', kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (1회차)', org: '중소벤처기업진흥공단', what: '7,000만 원 선정 · 발주서 기반 운전자금', start: '2026.10.14', period: '예산 소진시까지', to: '03-1' },
+  { id: 'jq', stage: 'won', kind: '보조금 지원 사업', tags: ['시험·인증'], open: true, t: '[제주] 제주우수제품품질인증(JQ) 인증기업 시험성적서 비용 지원 참여기업 모집 공고', org: '제주특별자치도경제통상진흥원', what: '시험성적서 비용 100만 원', start: '2026.06.02', period: '예산 소진시까지' },
+  { id: 'logi', stage: 'won', kind: '보조금 지원 사업', tags: ['물류비 지원'], t: '[제주] 2026년 해외 수출물류 네트워크 지원사업 참가업체 모집 공고', org: '제주특별자치도경제통상진흥원', what: '협약 사업비 2,000만 원 · 자부담 30%', start: '2026.03.10', period: '2026.02.11 ~ 2026.12.31' },
+  { id: 'youth25', stage: 'won', kind: '보조금 지원 사업', tags: ['고용'], t: '2025년 청년일자리도약장려금 참여기업 모집 공고', org: '고용노동부', what: '청년 채용 장려금 720만 원', start: '2025.09.01', period: '2025.01.02 ~ 2025.12.31' },
+  { id: 'guar25', stage: 'won', kind: '정책자금', tags: ['보증'], t: '[제주] 2025년 지역신용보증재단 특례보증 지원계획 공고', org: '제주신용보증재단', what: '특례보증 5,000만 원', start: '2025.06.17', period: '2025.03.04 ~ 2025.12.31' },
+  { id: 'cert25', stage: 'won', kind: '보조금 지원 사업', tags: ['시험·인증'], t: '2025년 K-뷰티 해외인증 지원사업 참여기업 모집 공고', org: '대한화장품산업연구원', what: '해외인증 비용 1,800만 원', start: '2025.05.20', period: '2025.05.12 ~ 2025.06.13' },
+  { id: 'fac25', stage: 'won', kind: '정책자금', tags: ['융자'], t: '[제주] 2025년 중소기업육성자금(시설자금) 융자지원계획 공고', org: '제주특별자치도경제통상진흥원', what: '시설자금 2억 원 · 이차보전', start: '2025.04.08', period: '2025.01.02 ~ 2025.12.31' },
+  { id: 'design24', stage: 'won', kind: '보조금 지원 사업', tags: ['디자인'], t: '[제주] 2024년 디자인 개발 지원사업 참여기업 모집 공고', org: '제주특별자치도경제통상진흥원', what: '패키지 디자인 개발 1,200만 원', start: '2024.05.27', period: '2024.05.13 ~ 2024.06.07' },
+  { id: 'smart24', stage: 'won', kind: '보조금 지원 사업', tags: ['스마트 기술'], t: '2024년 스마트상점 기술보급사업 참여기업 모집 공고', org: '소상공인시장진흥공단', what: '스마트 기술 도입 500만 원', start: '2024.04.15', period: '2024.03.25 ~ 2024.05.31' },
+  { id: 'op24', stage: 'won', kind: '정책자금', tags: ['융자'], t: '[제주] 2024년 중소기업육성자금(경영안정자금) 융자지원계획 공고', org: '제주특별자치도경제통상진흥원', what: '경영안정자금 8,000만 원 · 이차보전', start: '2024.03.11', period: '2024.01.02 ~ 2024.12.31' },
+];
+const kb2 = (stage: Stage): App => ({ id: 'kb2', stage, kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (2회차)', org: '중소벤처기업진흥공단', what: '발주서당 1.5억 원 이내 · 남은 연 한도 2억 3,000만 원', start: '2026.12.08', period: '예산 소진시까지', to: '03-1' });
+
+const STAGES: { k: Stage; label: string; code: string }[] = [
+  { k: 'draft', label: '작성중', code: '09-1' }, { k: 'done', label: '접수 완료', code: '09-2' },
+  { k: 'review', label: '심사중', code: '09-3' }, { k: 'won', label: '선정 완료', code: '09-4' },
+];
+const STEP_OF: Record<Stage, number> = { draft: 0, done: 1, review: 2, won: 3 };
+const STATUS_TAG: Record<Stage, [string, string, string]> = { draft: ['작성중', '#f1f3f6', '#4b5563'], done: ['접수 완료', '#e8eefe', '#2f5bea'], review: ['심사중', '#fff4e5', '#c26a00'], won: ['선정', '#e6f6ec', '#1a9b55'] };
+const PER = 5;
+
+export function filterOf(code: string): Stage | '' {
+  return STAGES.find((s) => s.code === code)?.k ?? '';
+}
+
+const tag = (txt: string, bg: string, fg: string) => (
+  <span key={txt} style={{ display: 'inline-flex', alignItems: 'center', height: 24, padding: '0 8px', borderRadius: 4, background: bg, color: fg, fontSize: 13, fontWeight: 700 }}>{txt}</span>
+);
+
+export default function AppStatus({ code, go, note, notice, onHeight }: {
+  code: string; go: (c: string) => void; note: (m: string) => void; notice: (k: string) => void; onHeight: (h: number) => void;
+}) {
+  const filter = filterOf(code);
+  const [hide, setHide] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(HIDE) || '[]'); } catch { return []; } });
+  const [page, setPage] = useState(1);
+  const [ask, setAsk] = useState<App | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const st = sessionStorage.getItem(KB2);
+  const all = [...(st === 'draft' ? [kb2('draft')] : st === 'done' ? [kb2('done')] : []), ...WON].filter((a) => !hide.includes(a.id));
+  const list = filter ? all.filter((a) => a.stage === filter) : all;
+  const pages = Math.max(1, Math.ceil(list.length / PER));
+  const pg = Math.min(page, pages);
+  const shown = list.slice((pg - 1) * PER, pg * PER);
+  const count = (k: Stage) => all.filter((a) => a.stage === k).length;
+
+  useLayoutEffect(() => { setPage(1); }, [code]);
+  useLayoutEffect(() => { if (box.current) onHeight(122 + box.current.offsetHeight); });
+
+  const remove = (a: App) => {
+    const next = [...hide, a.id];
+    setHide(next);
+    sessionStorage.setItem(HIDE, JSON.stringify(next));
+    if (a.id === 'kb2') sessionStorage.removeItem(KB2);
+    setAsk(null);
+    note('신청 현황 목록에서 삭제했어요.');
+  };
+  const pageBtn = (label: string, to: number, on = false, off = false) => (
+    <button key={label} type="button" disabled={off} onClick={() => { setPage(to); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+      style={{ minWidth: label.length > 1 ? 52 : 34, height: 34, padding: '0 10px', border: label.length > 1 ? '1px solid #e2e5ea' : 0, borderRadius: 6, background: '#fff', color: off ? '#c0c5cc' : on ? '#1f2329' : '#6b7280', fontWeight: on ? 700 : 400, fontSize: 14, cursor: off ? 'default' : 'pointer', fontFamily: 'inherit' }}>{label}</button>
+  );
+  const outline = { height: 36, padding: '0 14px', border: '1px solid #dfe2e8', borderRadius: 8, background: '#fff', color: '#1f2329', fontSize: 14, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' } as const;
+  const solid = { ...outline, border: 0, background: '#2f5bea', color: '#fff', fontWeight: 700 } as const;
+  const emptyTxt = filter === 'draft' ? '작성중인 신청이 없어요' : filter === 'done' ? '접수를 마친 신청이 없어요' : filter === 'review' ? '심사 중인 신청이 없어요' : '신청한 공고가 없어요';
+
+  return (
+    <div style={{ position: 'absolute', left: 322, top: 122, width: 1118, background: '#fff', zIndex: 3, fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif", color: '#1f2329' }}>
+      <div ref={box}>
+        <div style={{ padding: '30px 59px 0' }}>
+          <div style={{ fontSize: 13, color: '#6b7280' }}>
+            <span role="button" onClick={() => go('01')} style={{ cursor: 'pointer' }}>지원사업</span> › 신청 현황
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 10 }}>
+            <div>
+              <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: '-0.5px' }}>신청 현황</h1>
+              <p style={{ margin: '10px 0 0', fontSize: 15, color: '#4b5563' }}>정책자금과 보조금 지원 사업의 신청 진행 상황을 한눈에 확인하세요. 접수 이후 상태는 소관기관의 처리 결과에 따라 바뀌어요.</p>
+            </div>
+            <button type="button" onClick={() => go('10')} style={{ ...outline, height: 50, padding: '0 22px', border: '1.5px solid #5b4bd8', borderRadius: 10, color: '#4b3cc9', fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1.5h12v13l-6-3.6-6 3.6z" fill="#4b3cc9" /></svg>관심 공고 보기
+              <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#5b4bd8', color: '#fff', fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>5</span>
+            </button>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 26 }}>
+            <button type="button" onClick={() => go('09')} style={{ ...outline, height: 40, padding: '0 16px', borderRadius: 20, background: filter ? '#fff' : '#1f2329', color: filter ? '#1f2329' : '#fff', border: filter ? '1px solid #dfe2e8' : 0, fontWeight: 700 }}>전체 {all.length}</button>
+            <button type="button" onClick={() => go('09-5')} style={{ ...outline, height: 40, padding: '0 16px', borderRadius: 20 }}>신청 현황 통계</button>
+            <span style={{ marginLeft: 'auto', fontSize: 13, color: '#6b7280' }}>2024~2026 선정 {count('won')}건 · 지난 결과와 받은 자금은 신청 현황 통계에서 볼 수 있어요</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginTop: 22 }}>
+            {STAGES.map((s) => {
+              const on = filter === s.k;
+              return (
+                <div key={s.k} role="button" onClick={() => go(on ? '09' : s.code)} style={{ height: 94, boxSizing: 'border-box', padding: '18px 20px', borderRadius: 14, cursor: 'pointer', background: on ? '#eef3ff' : '#f4f5f7', border: on ? '2px solid #3b6ff0' : '2px solid transparent' }}>
+                  <div style={{ fontSize: 14, color: on ? '#2f5bea' : '#4b5563' }}>{s.label}</div>
+                  <div style={{ marginTop: 6, fontSize: 26, fontWeight: 700, color: on ? '#2f5bea' : '#1f2329' }}>{count(s.k)}건</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div style={{ marginTop: 26, display: 'flex', flexDirection: 'column', gap: 24 }}>
+            {shown.length === 0 && (
+              <div style={{ border: '1px solid #e5e7eb', borderRadius: 16, padding: '56px 0', textAlign: 'center' }}>
+                <div style={{ fontSize: 17, fontWeight: 700 }}>{emptyTxt}</div>
+                <p style={{ margin: '8px 0 20px', fontSize: 14, color: '#6b7280' }}>정책자금 찾기에서 우리 회사에 맞는 공고를 골라 신청을 시작해 보세요.</p>
+                <button type="button" onClick={() => go('01')} style={solid}>정책자금 찾기</button>
+              </div>
+            )}
+            {shown.map((a) => {
+              const step = STEP_OF[a.stage];
+              const [stTxt, stBg, stFg] = STATUS_TAG[a.stage];
+              return (
+                <div key={a.id} style={{ border: '1px solid #e5e7eb', borderRadius: 16, padding: '24px 24px 20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 24 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        {tag(a.kind, a.kind === '정책자금' ? '#e8eefe' : '#efeafd', a.kind === '정책자금' ? '#2f5bea' : '#6a4bd8')}
+                        {a.tags.map((t) => tag(t, '#f1f3f6', '#4b5563'))}
+                        {tag(stTxt, stBg, stFg)}
+                        {a.open && tag('상시 접수', '#e8eefe', '#2f5bea')}
+                      </div>
+                      <div role="button" onClick={() => (a.to ? go(a.to) : note('접수가 끝난 공고예요. 공고 원문은 기업마당에서 볼 수 있어요.'))} style={{ marginTop: 10, fontSize: 18, fontWeight: 700, cursor: 'pointer' }}>{a.t}</div>
+                      <div style={{ marginTop: 8, fontSize: 14, color: '#6b7280' }}>
+                        <span style={{ color: '#2f5bea' }}>{a.org}</span><span style={{ margin: '0 8px', color: '#d1d5db' }}>|</span>지원 내용 <b style={{ color: '#1f2329' }}>{a.what}</b>
+                      </div>
+                    </div>
+                    <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'auto auto', columnGap: 14, rowGap: 6, fontSize: 14, alignContent: 'start' }}>
+                      <span style={{ color: '#6b7280' }}>신청 시작일</span><span>{a.start}</span>
+                      <span style={{ color: '#6b7280' }}>신청 기간</span><span>{a.period}</span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 20 }}>
+                    {['작성', '접수', '심사', a.stage === 'won' ? '선정' : '결과'].map((l, i) => (
+                      <div key={l}>
+                        <div style={{ height: 5, borderRadius: 3, background: i < step || (i === step && a.stage !== 'draft') ? '#2f5bea' : i === step ? 'linear-gradient(to right,#2f5bea 0 20%,#e5e7eb 20%)' : '#e5e7eb' }} />
+                        <div style={{ marginTop: 8, fontSize: 14, color: i === step ? '#2f5bea' : '#6b7280', fontWeight: i === step ? 700 : 400 }}>{i === step && a.stage === 'draft' ? '작성중' : i === step && a.stage === 'done' ? '접수 완료' : l}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ borderTop: '1px solid #eef0f3', marginTop: 14, paddingTop: 14, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    {a.stage === 'draft' && <button type="button" onClick={() => go('12')} style={solid}>이어서 작성</button>}
+                    {a.stage === 'done' && <button type="button" onClick={() => go('03-1')} style={outline}>공고 보기</button>}
+                    <button type="button" onClick={() => setAsk(a)} style={outline}>목록에서 삭제</button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {list.length > PER && (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 30 }}>
+              {pageBtn('처음', 1, false, pg === 1)}
+              {Array.from({ length: pages }, (_, i) => pageBtn(String(i + 1), i + 1, pg === i + 1))}
+              {pageBtn('다음', pg + 1, false, pg === pages)}
+              {pageBtn('마지막', pages, false, pg === pages)}
+            </div>
+          )}
+        </div>
+        <div style={{ position: 'relative', marginTop: 60, height: 158 }}>
+          <img src={FOOT} alt="" draggable={false} style={{ display: 'block', width: 1118, height: 158 }} />
+          <div role="button" onClick={() => notice('terms')} style={{ position: 'absolute', left: 58, top: 30, width: 52, height: 22, cursor: 'pointer' }} />
+          <div role="button" onClick={() => notice('privacy')} style={{ position: 'absolute', left: 124, top: 30, width: 110, height: 22, cursor: 'pointer' }} />
+        </div>
+      </div>
+
+      {ask && (
+        <div onClick={(e) => { if (e.target === e.currentTarget) setAsk(null); }} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(17,24,39,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 400, background: '#fff', borderRadius: 16, padding: '26px 24px 20px', boxShadow: '0 12px 32px rgba(0,0,0,.2)', fontFamily: "'Noto Sans KR', sans-serif" }}>
+            <div style={{ fontSize: 17, fontWeight: 700 }}>목록에서 삭제할까요?</div>
+            <p style={{ margin: '10px 0 20px', fontSize: 14, lineHeight: 1.6, color: '#4b5563' }}>‘{ask.t}’을(를) 신청 현황에서 지워요. 소관기관에 낸 신청은 취소되지 않아요.</p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={() => setAsk(null)} style={outline}>취소</button>
+              <button type="button" onClick={() => remove(ask)} style={solid}>삭제</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

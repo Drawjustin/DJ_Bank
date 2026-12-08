@@ -16,6 +16,7 @@ import GuideModal, { GUIDE_FIRST_SUPPORT } from './GuideModal';
 import { TOURS, TourLayer, type TourKind } from './Tour';
 import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
+import AppStatus, { KB2 } from './AppStatus';
 
 /** AI 맞춤 추천 이용 동의 (이번 접속 동안 유지) */
 const CONSENT = 'djlink.dj.consent';
@@ -144,6 +145,9 @@ export default function DjScreen() {
   const [readyCode, setReadyCode] = useState('');
   /** 끼워 넣은 정책자금 찾기의 높이 (프레임 기준, 0이면 아직 준비 전) */
   const [refH, setRefH] = useState(0);
+  /** 코드로 그린 신청 현황의 높이 */
+  const [statusH, setStatusH] = useState(0);
+  const [resetAsk, setResetAsk] = useState(false);
   const tourRef = useRef(tour);
   tourRef.current = tour;
   const shownRef = useRef(shown);
@@ -183,6 +187,9 @@ export default function DjScreen() {
     if (c === '00-g') return setGuide(GUIDE_FIRST_SUPPORT);
     if (c === '00-a') { setChat((v) => (v === 'home' ? null : v)); return setBell(true); }
     if (c === '05-0' || c === '05') sessionStorage.setItem(CONSENT, '1');
+    // 신청 현황: K-뷰티론 2회차는 신청 준비에 들어가면 작성중, 접수를 마치면 접수 완료
+    if (c === '12' && !sessionStorage.getItem(KB2)) sessionStorage.setItem(KB2, 'draft');
+    if (c === '09-2' && shownRef.current === '12') sessionStorage.setItem(KB2, 'done');
     let to = ALIAS[c] ?? c;
     if (to === '03' && consented()) to = '03-1';
     if (to === shown && to === code) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -298,13 +305,14 @@ export default function DjScreen() {
   if (!byCode[code]) return <Navigate to="/dj/00" replace />;
 
   const def = byCode[shown] ?? byCode['00'];
-  const extra = EXTRA[def.code] ?? {};
+  const coded = /^09(-[1-4])?$/.test(def.code);
+  const extra = coded ? {} : EXTRA[def.code] ?? {};
   const hv = def.code === '00' ? (view ? HOME_VIEWS[view] ?? HOME_BASE : HOME_BASE) : null;
   const img = hv ? hv.img : def.img;
   const live = def.code === '01';
-  const H = hv ? hv.h : live && refH ? refH : def.h;
+  const H = hv ? hv.h : live && refH ? refH : coded && statusH ? statusH : def.h;
   // 머리말 · 왼쪽 메뉴 자리에 있던 옛 클릭 영역은 쓰지 않는다 (공통 틀이 맡음)
-  const hot = (live && refH ? [] : hv ? [...hv.hot, ...BANNER_HOT[layer]] : def.hot).filter(([x, y, w, h]) => x + w / 2 >= CX && y + h / 2 >= CY);
+  const hot = (live && refH || coded ? [] : hv ? [...hv.hot, ...BANNER_HOT[layer]] : def.hot).filter(([x, y, w, h]) => x + w / 2 >= CX && y + h / 2 >= CY);
 
   const onHot = ([, , , , type, dest]: HotSpec, i: number) => {
     if (type === 'NAVIGATE') go(dest);
@@ -321,6 +329,18 @@ export default function DjScreen() {
       load(v ? HOME_VIEWS[v].img : HOME_BASE.img).then(() => setView(v));
     }
   };
+  /** 시연 상태를 모두 지우고 홈으로 (로그인과 DJ Bank 첫 팝업 본 기록은 남긴다) */
+  const resetAll = () => {
+    Object.keys(sessionStorage).filter((k) => k.startsWith('djlink.dj.') && k !== LAUNCH_SEEN).forEach((k) => sessionStorage.removeItem(k));
+    Object.keys(localStorage).filter((k) => k.startsWith('djb2:')).forEach((k) => localStorage.removeItem(k));
+    setResetAsk(false);
+    setTour(null);
+    setChecks({});
+    setRefH(0);
+    setStatusH(0);
+    if (code === '00') window.scrollTo(0, 0); else nav('/dj/00');
+    sui.run('NOTE', '초기 설정으로 되돌렸어요.');
+  };
   const closeLaunch = () => {
     sessionStorage.setItem(LAUNCH_SEEN, '1');
     setLaunch(false);
@@ -336,7 +356,8 @@ export default function DjScreen() {
       {/* 본문 (머리말 · 왼쪽 메뉴 자리를 비워 둔 프레임) */}
       <div style={{ width: 1440, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: H, opacity: fade, transition: fade ? 'opacity .18s ease-out' : 'none' }}>
-        {!(live && refH) && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
+        {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
+        {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
             <iframe title="정책자금 찾기" src={POLICY_SRC} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
@@ -459,6 +480,12 @@ export default function DjScreen() {
           <div style={{ position: 'absolute', left: 0, top: 0, width: CX, height: SIDE_H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
             <img src={SIDE_IMG[side]} alt="DJ Bank 메뉴" draggable={false} style={{ display: 'block', width: CX, height: SIDE_H }} />
             {SIDE_HOT.map((h, i) => <Spot key={`s${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
+            {/* 관심 공고 아래: 시연을 처음 상태로 되돌린다 */}
+            <div role="button" onClick={() => setResetAsk(true)} title="동의 · 신청 진행 상황을 처음 상태로 되돌려요"
+              style={{ position: 'absolute', left: 72, top: 779, width: 235, height: 37, display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 9, boxSizing: 'border-box', borderRadius: 8, cursor: 'pointer', fontFamily: "'Noto Sans KR', sans-serif", fontSize: 15, color: '#3c4048' }}
+              onMouseEnter={(e) => { e.currentTarget.style.background = '#f4f5f8'; }} onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
+              <span style={{ color: '#6b7280', width: 14, fontSize: 13 }}>└</span>초기 설정으로 초기화
+            </div>
           </div>
         </div>
       </div>
@@ -486,7 +513,6 @@ export default function DjScreen() {
       {/* 정책자금 찾기: AI 맞춤 추천 바는 화면 아래에 늘 떠 있다 (참고 프로토타입 aidock) */}
       {def.code.startsWith('01') && (
         <div style={{ position: 'fixed', left: 0, bottom: 0, width: 1440, height: 0, transform: `scale(${scale})`, transformOrigin: '0 100%', zIndex: 45, pointerEvents: 'none' }}>
-          <style>{'body:has(.djl-aidock) #djl-badge{bottom:calc(86 * 100vw / 1440 + 8px) !important}'}</style>
           <section className="djl-aidock" aria-label="AI 맞춤 추천" style={{ position: 'absolute', left: 381, bottom: 16, width: 1000, boxSizing: 'border-box', pointerEvents: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderRadius: 999, padding: '10px 10px 10px 26px', background: '#fff', border: '1px solid #e5e7eb', boxShadow: '0 8px 24px rgba(17,24,39,.12)' }}>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#1f2329' }}><em style={{ fontStyle: 'normal', fontWeight: 700, color: '#2f5bea' }}>945개</em>의 정책자금 · 보조금 공고를 지금 확인해 보세요!</p>
             <a href="#/dj/04" onClick={(e) => { e.preventDefault(); go('04'); }} style={{ background: '#2f5bea', color: '#fff', borderRadius: 999, minHeight: 44, padding: '0 20px 0 8px', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
@@ -517,6 +543,18 @@ export default function DjScreen() {
         <Floating src={OVERLAY.kakaoChat} w={504} h={824} k={Math.min(ck, (window.innerHeight - 80) / 824)} style={{ right: 12, bottom: 60 }} spots={[[430, 20, 40, 36, () => setChat(null)]]} />
       )}
 
+      {resetAsk && (
+        <div onClick={(e) => { if (e.target === e.currentTarget) setResetAsk(false); }} style={{ position: 'fixed', inset: 0, zIndex: 950, background: 'rgba(17,24,39,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 420, background: '#fff', borderRadius: 16, padding: '26px 24px 20px', boxShadow: '0 12px 32px rgba(0,0,0,.2)', fontFamily: "'Noto Sans KR', sans-serif", transform: `scale(${Math.max(scale, 0.8)})` }}>
+            <div style={{ fontSize: 17, fontWeight: 700, color: '#1f2329' }}>초기 설정으로 되돌릴까요?</div>
+            <p style={{ margin: '10px 0 20px', fontSize: 14, lineHeight: 1.6, color: '#4b5563' }}>AI 추천 동의, 신청 현황의 진행 상황, 정책자금 찾기 검색 조건이 처음 상태로 돌아가요. 회사 정보는 (주)탐라코스랩 기본값으로 다시 채워져요.</p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={() => setResetAsk(false)} style={{ height: 38, padding: '0 16px', border: '1px solid #dfe2e8', borderRadius: 8, background: '#fff', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>취소</button>
+              <button type="button" onClick={resetAll} style={{ height: 38, padding: '0 16px', border: 0, borderRadius: 8, background: '#2f5bea', color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>초기화</button>
+            </div>
+          </div>
+        </div>
+      )}
       {sui.ui}
       {guide && <GuideModal start={guide} onClose={() => setGuide(null)} />}
 
