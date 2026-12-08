@@ -23,6 +23,7 @@ import S10_NOKB from '../../assets/dj/c/s10_nokb.webp';
 /** AI 맞춤 추천 이용 동의 (이번 접속 동안 유지) */
 const CONSENT = 'djlink.dj.consent';
 const consented = () => sessionStorage.getItem(CONSENT) === '1';
+const FROM_DETAIL = 'djlink.dj.consentFrom03';
 /** K-뷰티론 관심 공고 저장 (처음엔 저장 안 됨). 끼워 넣은 공고 목록(public/ref)도 같은 값을 본다 */
 const KBS = 'djlink.dj.kbSave';
 const kbSaved = () => sessionStorage.getItem(KBS) === '1';
@@ -202,6 +203,16 @@ export default function DjScreen() {
   const go = (c: string) => {
     if (c === '00-g') return setGuide(GUIDE_FIRST_SUPPORT);
     if (c === '00-a') { setChat((v) => (v === 'home' ? null : v)); return setBell(true); }
+    // 공고 상세의 [AI 추천 요약]에서 동의하러 왔으면, 동의 후 그 공고의 AI 요약으로 돌아간다
+    if (c === '04' && (shownRef.current === '03' || shownRef.current === '03-1')) sessionStorage.setItem(FROM_DETAIL, '1');
+    else if (c !== '04' && c !== '05-0' && shownRef.current !== '04') sessionStorage.removeItem(FROM_DETAIL);
+    if (c === '05-0' && shownRef.current === '04' && sessionStorage.getItem(FROM_DETAIL) === '1') {
+      sessionStorage.removeItem(FROM_DETAIL);
+      sessionStorage.setItem(CONSENT, '1');
+      sui.run('NOTE', '서비스 이용 동의가 끝났어요. 우리 회사 기준 AI 추천 요약을 확인해 보세요.');
+      nav('/dj/03-1');
+      return;
+    }
     if (c === '05-0' || c === '05') sessionStorage.setItem(CONSENT, '1');
     // 신청 현황: K-뷰티론 2회차는 신청 준비에 들어가면 작성중, 접수를 마치면 접수 완료
     if (c === '12' && !sessionStorage.getItem(KB2)) sessionStorage.setItem(KB2, 'draft');
@@ -218,7 +229,8 @@ export default function DjScreen() {
     let to = ALIAS[c] ?? c;
     if (to === '03' && consented()) to = '03-1';
     // 이용 동의는 한 번 하면 다시 묻지 않는다 (기업 정보 화면의 [이전]으로 돌아갈 때만 보여준다)
-    if (to === '04' && consented() && shownRef.current !== '05') to = '05-0';
+    if (to === '04' && consented() && (shownRef.current === '03' || shownRef.current === '03-1')) { sessionStorage.removeItem(FROM_DETAIL); to = '03-1'; }
+    else if (to === '04' && consented() && shownRef.current !== '05') to = '05-0';
     if (to === shown && to === code) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     nav(`/dj/${to}`);
   };
