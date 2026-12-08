@@ -423,9 +423,24 @@ export default function DjScreen() {
       {/* 본문 (머리말 · 왼쪽 메뉴 자리를 비워 둔 프레임) */}
       <div style={{ width: 1440, height: H, position: 'relative', marginLeft: OXC, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: H, opacity: fade, transition: fade ? 'opacity .18s ease-out' : 'none' }}>
+        {/* 05-0 ERP 불러오는 중: 그림 대신 실제 글자로 그려 화질이 깨지지 않게 (아래 머리글·푸터 위치는 그림과 같다) */}
         {def.code === '05-0' && (
-          <div style={{ position: 'absolute', left: 881 - 32, top: 503 - 32, width: 64, height: 64, background: '#fff', zIndex: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="djl-spin" style={{ width: 55, height: 55, boxSizing: 'border-box', borderRadius: '50%', border: '4.5px solid #ece9ff', borderTopColor: '#5b41d5', borderRightColor: '#5b41d5', borderBottomColor: '#5b41d5' }} />
+          <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: 708, background: '#fff', zIndex: 5, fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif", color: '#1f2329' }}>
+            <div style={{ position: 'absolute', left: 57, top: 27, fontSize: 13, lineHeight: '20px', color: '#5f6672' }}>지원사업 › 정책자금 › AI 맞춤형 추천</div>
+            <div style={{ position: 'absolute', left: 57, top: 70, height: 24, display: 'flex', alignItems: 'center', fontSize: 14 }}>
+              <span style={{ width: 23, height: 23, borderRadius: '50%', background: '#efecff', color: '#5b41d5', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>✓</span>
+              <span style={{ marginLeft: 8, color: '#5f6672' }}>이용 동의</span>
+              <span style={{ width: 35, height: 1, background: '#e3e5e9', margin: '0 10px' }} />
+              <span style={{ width: 23, height: 23, borderRadius: '50%', background: '#5b41d5', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700 }}>2</span>
+              <span style={{ marginLeft: 8, color: '#5b41d5', fontWeight: 700 }}>기업 정보 선택</span>
+              <span style={{ width: 35, height: 1, background: '#e3e5e9', margin: '0 10px' }} />
+              <span style={{ width: 23, height: 23, boxSizing: 'border-box', borderRadius: '50%', border: '1px solid #d9dce1', color: '#5f6672', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>3</span>
+              <span style={{ marginLeft: 8, color: '#5f6672' }}>AI 추천 결과</span>
+            </div>
+            <div style={{ position: 'absolute', left: 57, top: 117, width: 964, height: 558, boxSizing: 'border-box', border: '1px solid #e5e7eb', borderRadius: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 30 }}>
+              <div className="djl-spin" style={{ width: 55, height: 55, boxSizing: 'border-box', borderRadius: '50%', border: '4.5px solid #ece9ff', borderTopColor: '#5b41d5', borderRightColor: '#5b41d5', borderBottomColor: '#5b41d5' }} />
+              <p style={{ margin: 0, fontSize: 24, fontWeight: 700, lineHeight: 1.4, letterSpacing: '-0.01em' }}>ERP에서 정보를 가져오는 중이에요</p>
+            </div>
           </div>
         )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
