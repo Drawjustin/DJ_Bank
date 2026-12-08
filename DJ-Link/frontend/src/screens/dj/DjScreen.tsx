@@ -86,8 +86,9 @@ function Floating({ src, w, h, k, style, spots, className }: { src: string; w: n
 /** 없어진 화면 코드 → 지금 쓰는 화면 (예전 링크 호환) */
 const ALIAS: Record<string, string> = { '02': '04', '03-2': '12', '03-3': '12', '01-1': '01', '01-2': '01' };
 /** 정책자금 찾기는 실제로 검색 · 필터 · 페이지가 되는 공고 목록(public/ref/policy.html)을 본문에 끼워 넣는다 */
-// 배포마다 바뀌는 번들 이름을 붙여 브라우저가 예전 policy.html을 쓰지 않게 한다 (ref/*는 1년 캐시로 올라감)
-const REF_V = encodeURIComponent(new URL(import.meta.url).pathname.split('/').pop() ?? '1');
+// policy.html 내용 해시(vite.config의 __REF_V__)를 붙여 브라우저가 예전 policy.html을 쓰지 않게 한다 (ref/*는 1년 캐시로 올라감)
+declare const __REF_V__: string;
+const REF_V = __REF_V__;
 const POLICY_SRC = `${import.meta.env.BASE_URL}ref/policy.html?v=${REF_V}`;
 const REF_NAV: [RegExp, string][] = [[/^#(home)?$/, '00'], [/^#status/, '09'], [/^#interest/, '10'], [/^#sim/, '07'], [/^#ai-[ps]-consent/, '04'], [/^#ai-[ps]-company/, '05'], [/^#ai-[ps]-result/, '06'], [/^#p-118786$/, '03'], [/^#apply-118786$/, '12'], [/^#p-/, '03'], [/^#apply-/, '12']];
 type SideKey = 'home' | 'policy' | 'status' | 'fund' | 'interest';
