@@ -456,23 +456,23 @@ export default function DjScreen() {
         )}
         {/* K-뷰티론 관심 공고: 저장 안 된 모습 (그림의 '저장됨' 단추를 덮는다) */}
         {!kbOn && (def.code === '03' || def.code === '03-1') && (
-          <div style={{ position: 'absolute', left: 381, top: 317, width: 160, height: 44, zIndex: 3, boxSizing: 'border-box', borderRadius: 10, background: '#fff', border: '1.5px solid #2e5cea', color: '#2e5cea', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>
+          <div style={{ position: 'absolute', left: 381, top: 317, width: 160, height: 44, zIndex: 5, boxSizing: 'border-box', borderRadius: 10, background: '#fff', border: '1.5px solid #2e5cea', color: '#2e5cea', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>
             <svg width="12" height="15" viewBox="0 0 12 15"><path d="M1.2 1.2h9.6v12.2L6 10.3l-4.8 3.1z" fill="none" stroke="#2e5cea" strokeWidth="1.8" strokeLinejoin="round" /></svg>관심 공고 저장
           </div>
         )}
         {!kbOn && def.code === '06' && (
-          <div style={{ position: 'absolute', left: 1226, top: 622, width: 132, height: 36, zIndex: 3, boxSizing: 'border-box', borderRadius: 8, background: '#fff', border: '1px solid #d0d5dd', color: '#374151', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>관심 공고 저장</div>
+          <div style={{ position: 'absolute', left: 1226, top: 622, width: 132, height: 36, zIndex: 5, boxSizing: 'border-box', borderRadius: 8, background: '#fff', border: '1px solid #d0d5dd', color: '#374151', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>관심 공고 저장</div>
         )}
         {kb2 && (def.code === '03' || def.code === '03-1') && (
-          <div style={{ position: 'absolute', left: 551, top: 317, width: 119, height: 44, zIndex: 3, boxSizing: 'border-box', borderRadius: 10, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1.5px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 14.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff', letterSpacing: -0.3 }}>{kb2 === 'done' ? '신청 현황 보기' : '이어서 작성하기'}</div>
+          <div style={{ position: 'absolute', left: 551, top: 317, width: 119, height: 44, zIndex: 5, boxSizing: 'border-box', borderRadius: 10, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1.5px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 14.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff', letterSpacing: -0.3 }}>{kb2 === 'done' ? '신청 현황 보기' : '이어서 작성하기'}</div>
         )}
         {kb2 && def.code === '06' && (
-          <div style={{ position: 'absolute', left: 1226, top: 666, width: 132, height: 36, zIndex: 3, boxSizing: 'border-box', borderRadius: 8, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>{kb2raw === 'review' ? '심사중' : kb2 === 'done' ? '접수 완료' : '이어서 작성'}</div>
+          <div style={{ position: 'absolute', left: 1226, top: 666, width: 132, height: 36, zIndex: 5, boxSizing: 'border-box', borderRadius: 8, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>{kb2raw === 'review' ? '심사중' : kb2 === 'done' ? '접수 완료' : '이어서 작성'}</div>
         )}
         {kbGone && (
           <>
-            <div style={{ position: 'absolute', left: 510, top: 184, width: 11, height: 20, zIndex: 3, background: '#f1effd', color: '#584b9f', fontSize: 15, fontWeight: 700, lineHeight: '20px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
-            <div style={{ position: 'absolute', left: 423.5, top: 271, width: 10, height: 21, zIndex: 3, background: '#202329', color: '#fff', fontSize: 15, fontWeight: 700, lineHeight: '21px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
+            <div style={{ position: 'absolute', left: 510, top: 184, width: 11, height: 20, zIndex: 5, background: '#f1effd', color: '#584b9f', fontSize: 15, fontWeight: 700, lineHeight: '20px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
+            <div style={{ position: 'absolute', left: 423.5, top: 271, width: 10, height: 21, zIndex: 5, background: '#202329', color: '#fff', fontSize: 15, fontWeight: 700, lineHeight: '21px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
           </>
         )}
         {hv && layer > 0 && (
