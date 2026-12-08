@@ -305,7 +305,7 @@ export default function DjScreen() {
   const sideH = SIDE_H * scale;
 
   return (
-    <div style={{ width: '100%', minHeight: '100vh', height: H * scale, overflow: 'hidden', background: '#fff' }}>
+    <div style={{ width: '100%', minHeight: '100vh', height: (H + (def.code.startsWith('01') ? 84 : 0)) * scale, overflow: 'hidden', background: '#fff' }}>
       {/* 본문 (머리말 · 왼쪽 메뉴 자리를 비워 둔 프레임) */}
       <div style={{ width: 1440, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: H, opacity: fade, transition: fade ? 'opacity .18s ease-out' : 'none' }}>
@@ -439,6 +439,21 @@ export default function DjScreen() {
               <DjEntryPopup onClose={closeLaunch} onRecommend={() => { closeLaunch(); go('04'); }} onGuide={() => { closeLaunch(); setGuide(GUIDE_FIRST_SUPPORT); }} />
             </div>
           </div>
+        </div>
+      )}
+      {/* 정책자금 찾기: AI 맞춤 추천 바는 화면 아래에 늘 떠 있다 (참고 프로토타입 aidock) */}
+      {def.code.startsWith('01') && (
+        <div style={{ position: 'fixed', left: 0, bottom: 0, width: 1440, height: 0, transform: `scale(${scale})`, transformOrigin: '0 100%', zIndex: 45, pointerEvents: 'none' }}>
+          <style>{'body:has(.djl-aidock) #djl-badge{bottom:calc(86 * 100vw / 1440 + 8px) !important}'}</style>
+          <section className="djl-aidock" aria-label="AI 맞춤 추천" style={{ position: 'absolute', left: 381, bottom: 16, width: 1000, boxSizing: 'border-box', pointerEvents: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderRadius: 999, padding: '10px 10px 10px 26px', background: '#fff', border: '1px solid #e5e7eb', boxShadow: '0 8px 24px rgba(17,24,39,.12)' }}>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#1f2329' }}><em style={{ fontStyle: 'normal', fontWeight: 700, color: '#2f5bea' }}>945개</em>의 정책자금 · 보조금 공고를 지금 확인해 보세요!</p>
+            <a href="#/dj/04" onClick={(e) => { e.preventDefault(); go('04'); }} style={{ background: '#2f5bea', color: '#fff', borderRadius: 999, minHeight: 44, padding: '0 20px 0 8px', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+              <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: '50%', background: 'rgba(255,255,255,.22)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6z" /></svg>
+              </span>
+              AI 맞춤형 정책자금 추천받기
+            </a>
+          </section>
         </div>
       )}
       {/* DJ Bank AI 챗봇 (머리말 챗봇 버튼 · 공고 상세 오른쪽 아래 아이콘) */}
