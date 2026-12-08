@@ -19,6 +19,10 @@ import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
 import FundTx, { FundRec } from './FundTx';
 import CompanyEdit from './CompanyEdit';
+import TextLayer, { type TextItem } from './TextLayer';
+/** 그림 화면마다 깔아 둘 실제 글자 (text/<이미지 이름>.json) */
+const TEXT = Object.fromEntries(Object.entries(import.meta.glob<TextItem[]>('./text/*.json', { eager: true, import: 'default' })).map(([k, v]) => [k.replace(/^.*\/|\.json$/g, ''), v]));
+const imgKey = (src: string) => (src.split('/').pop() ?? '').replace(/(-[\w-]{8})?\.webp$/, '');
 import KakaoChat from './KakaoChat';
 import S10_NOKB from '../../assets/dj/c/s10_nokb.webp';
 
@@ -426,6 +430,7 @@ export default function DjScreen() {
         )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
+        {!(live && refH) && !coded && TEXT[imgKey(img)] && <TextLayer items={TEXT[imgKey(img)]} />}
         {def.code === '05' && <CompanyEdit />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} />}
@@ -559,6 +564,7 @@ export default function DjScreen() {
         {/* 왼쪽(로고) · 가운데(빈 띠, 늘림) · 오른쪽(아이콘 · 프로필, 오른쪽 끝에 붙임) */}
         <div style={{ position: 'absolute', left: 0, top: 0, width: 900, height: CY, overflow: 'hidden' }}>
           <img src={TOP} alt="WEHAGO" draggable={false} style={{ display: 'block', width: 1440, maxWidth: 'none', height: CY }} />
+          {TEXT.top && <TextLayer items={TEXT.top.filter((t) => t.x < 900)} />}
         </div>
         {DX > 0 && (
           <div style={{ position: 'absolute', left: 900, top: 0, width: DX + 2, height: CY, background: '#fff', boxSizing: 'border-box', borderBottom: '1px solid #ebebed' }}>
@@ -567,6 +573,7 @@ export default function DjScreen() {
         )}
         <div style={{ position: 'absolute', left: DX, top: 0, width: 1440, height: CY, clipPath: 'inset(0 0 0 900px)' }}>
           <img src={TOP} alt="" draggable={false} style={{ display: 'block', width: 1440, height: CY }} />
+          {TEXT.top && <TextLayer items={TEXT.top.filter((t) => t.x >= 900)} />}
           {(bellRead) && <div style={{ position: 'absolute', left: 1082, top: 12, width: 18, height: 18, borderRadius: '50%', background: '#fff' }} />}
           {/* 공고 상세 밖에서는 머리말 챗봇 버튼이 WEHAGO AI WE봇 */}
           {def.code !== '03' && def.code !== '03-1' && (
@@ -583,6 +590,7 @@ export default function DjScreen() {
         <div style={{ position: 'relative', width: CX * scale, height: sideH }}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: CX, height: SIDE_H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
             <img src={SIDE_IMG[side]} alt="DJ Bank 메뉴" draggable={false} style={{ display: 'block', width: CX, height: SIDE_H }} />
+            {TEXT[`side_${side}`] && <TextLayer items={TEXT[`side_${side}`]} />}
             {SIDE_HOT.map((h, i) => <Spot key={`s${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
             {/* 관심 공고 아래: 시연을 처음 상태로 되돌린다 (작은 글씨) */}
             <div role="button" onClick={() => setResetAsk(true)} title="동의 · 신청 진행 상황을 처음 상태로 되돌려요"
@@ -645,7 +653,7 @@ export default function DjScreen() {
         ]} />
       )}
       {chat === 'kakao' && (
-        <KakaoChat k={ck} onClose={() => setChat(null)} onDetail={() => { setChat(null); go('03'); }} />
+        <KakaoChat k={ck} onClose={() => setChat(null)} onDetail={() => { window.open(`${window.location.pathname}#/dj/03`, '_blank'); }} />
       )}
 
       {resetAsk && (
