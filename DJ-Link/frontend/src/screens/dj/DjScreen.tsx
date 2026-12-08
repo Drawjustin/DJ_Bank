@@ -179,10 +179,12 @@ export default function DjScreen() {
   const goRef = useRef<(c: string) => void>(() => undefined);
   const botBox = useRef<HTMLDivElement>(null);
   const bot = useRef<WBot | null>(null);
+  /** 챗봇을 연 곳: 머리말 버튼(hdr)은 늘 AI WE봇, 공고 상세 오른쪽 아래 아이콘(fab)만 DJ Bank AI */
+  const botSrc = useRef('hdr');
   if (!bot.current) {
     bot.current = new WBot({
-      ctx: () => shownRef.current === '03' || shownRef.current === '03-1',
-      mode: () => (shownRef.current === '03' || shownRef.current === '03-1' ? 'dj' : 'we'),
+      ctx: () => botSrc.current === 'fab' && (shownRef.current === '03' || shownRef.current === '03-1'),
+      mode: () => (botSrc.current === 'fab' && (shownRef.current === '03' || shownRef.current === '03-1') ? 'dj' : 'we'),
       consented,
       link: (h) => {
         if (h === '#guide') { setChat(null); setGuide(GUIDE_FIRST_SUPPORT); return; }
@@ -382,7 +384,7 @@ export default function DjScreen() {
     else if (type === 'URL') window.open(dest, '_blank', 'noopener');
     else if (type === 'SCROLL') window.scrollTo({ top: Number(dest) * scale, behavior: 'smooth' });
     else if (type === 'NOTE' || type === 'NOTICE' || type === 'DENY' || type === 'LOAD' || type === 'TOGGLE' || type === 'CONFIRM' || type === 'PROFILE') sui.run(type as UIKind, dest, `${def.code}:${i}`);
-    else if (type === 'CHAT') { setBell(false); setChat((v) => (dest === 'kakao' ? 'kakao' : v === 'home' ? null : 'home')); }
+    else if (type === 'CHAT') { setBell(false); setChat((v) => { if (dest !== 'kakao' && v !== 'home') botSrc.current = 'hdr'; return dest === 'kakao' ? 'kakao' : v === 'home' ? null : 'home'; }); }
     else if (type === 'MAIN') nav('/main');
     else if (type === 'GUIDE') setGuide(GUIDE_FIRST_SUPPORT);
     else if (type === 'BELL') { setChat((v) => (v === 'home' ? null : v)); setBell((b) => !b); }
@@ -592,8 +594,8 @@ export default function DjScreen() {
           <img src={TOP} alt="" draggable={false} style={{ display: 'block', width: 1440, height: CY }} />
           {TEXT.top && <TextLayer items={TEXT.top.filter((t) => t.x >= 900)} />}
           {(bellRead) && <div style={{ position: 'absolute', left: 1082, top: 12, width: 18, height: 18, borderRadius: '50%', background: '#fff' }} />}
-          {/* 공고 상세 밖에서는 머리말 챗봇 버튼이 WEHAGO AI WE봇 */}
-          {def.code !== '03' && def.code !== '03-1' && (
+          {/* 머리말 챗봇 버튼은 어느 화면에서나 WEHAGO AI WE봇 */}
+          {(
             <div style={{ position: 'absolute', left: 1222, top: 9, width: 46, height: 46, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
               <img src={WE_HDR} alt="AI WE봇" style={{ width: 38, height: 38 }} />
             </div>
@@ -657,7 +659,7 @@ export default function DjScreen() {
       {/* DJ Bank AI 챗봇 (머리말 챗봇 버튼 · 공고 상세 오른쪽 아래 아이콘) */}
       <div ref={botBox} style={{ position: 'fixed', right: 12, top: 72 * scale, width: 420, height: (window.innerHeight - 80 * scale) / ck, maxHeight: 760, transform: `scale(${ck})`, transformOrigin: 'top right', zIndex: 60, display: chat === 'home' ? 'block' : 'none' }} />
       {(def.code === '03' || def.code === '03-1') && chat !== 'home' && (!tour || TOURS[tour.kind][tour.i]?.fab) && (
-        <div role="button" aria-label="DJ Bank AI 챗봇 열기" onClick={() => { setBell(false); setChat('home'); }}
+        <div role="button" aria-label="DJ Bank AI 챗봇 열기" onClick={() => { botSrc.current = 'fab'; setBell(false); setChat('home'); }}
           style={{ position: 'fixed', right: 28 * ck, bottom: 28 * ck, width: 60 * ck, height: 60 * ck, borderRadius: '50%', background: 'linear-gradient(140deg,#e9f0ff,#f1ebff)', border: '1px solid #dfe5f5', boxShadow: '0 8px 24px rgba(47,91,234,.28)', cursor: 'pointer', zIndex: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           dangerouslySetInnerHTML={{ __html: BOT_FACE('wbfab').replace('<svg', `<svg width="${48 * ck}" height="${48 * ck}"`) }} />
       )}
