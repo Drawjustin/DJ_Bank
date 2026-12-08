@@ -1,0 +1,71 @@
+/**
+ * 단계 안내 (피그마 12/08: AI 맞춤 추천 안내 6단계 · 신청 준비 안내 4단계)
+ * 화면을 어둡게 하고 볼 곳만 밝게 띄운 뒤, 카드로 [안내 끝내기] [이전] [다음]을 보여준다.
+ * 좌표는 프레임(1440) 기준. 본문 배율 레이어 안에 그린다.
+ */
+import { useEffect, useRef, useState } from 'react';
+
+export type TourStep = { screen: string; rect: [number, number, number, number]; msg: string };
+export type TourKind = 'ai' | 'prep';
+
+export const TOURS: Record<TourKind, TourStep[]> = {
+  ai: [
+    { screen: '03', rect: [811, 755, 141, 36], msg: '동의하면 우리 회사 기준 AI 요약을 볼 수 있어요.' },
+    { screen: '04', rect: [406, 693, 950, 47], msg: '약관을 확인하고 전체동의를 체크하세요.' },
+    { screen: '04', rect: [1262, 1062, 119, 44], msg: '다음을 누르면 동의가 완료돼요.' },
+    { screen: '05', rect: [1228, 1269, 153, 44], msg: '가져올 정보와 목적을 선택하고\n다음을 누르면 우리 회사 맞춤 추천 결과가 나와요.' },
+    { screen: '06', rect: [381, 543, 1000, 272], msg: '추천 이유와 함께 맞는 공고를 확인하세요.' },
+    { screen: '03-1', rect: [381, 414, 1000, 716], msg: '동의 후 열린 우리 회사 기준 AI 요약이에요.' },
+  ],
+  prep: [
+    { screen: '12', rect: [381, 431, 1000, 407], msg: '공고의 조건을 확인하고 맞는 항목을 체크하세요.' },
+    { screen: '12', rect: [381, 863, 1000, 456], msg: '준비한 서류를 체크하세요.' },
+    { screen: '12', rect: [381, 1343, 1000, 241], msg: '접수 방법을 확인하고 접수처에서 접수하세요.' },
+    { screen: '12', rect: [1249, 1608, 132, 44], msg: '모두 체크하고 접수했으면 누르세요. 신청 준비가 끝나요.' },
+  ],
+};
+
+const CARD_W = 340;
+const PAD = 8, GAP = 14;
+
+export function TourLayer({ kind, step, scale, frameH, onPrev, onNext, onEnd }: {
+  kind: TourKind; step: number; scale: number; frameH: number;
+  onPrev: () => void; onNext: () => void; onEnd: () => void;
+}) {
+  const steps = TOURS[kind];
+  const s = steps[step];
+  const card = useRef<HTMLDivElement>(null);
+  const [ch, setCh] = useState(170);
+  const [x, y, w, h] = s.rect;
+
+  useEffect(() => { if (card.current) setCh(card.current.offsetHeight); }, [kind, step]);
+
+  const below = y + h + PAD + GAP;
+  const top = below + ch < frameH - 12 ? below : Math.max(130, y - PAD - GAP - ch);
+  const left = Math.max(336, Math.min(x, 1440 - CARD_W - 24));
+
+  // 볼 곳과 안내 카드가 함께 보이도록 스크롤 (너무 크면 볼 곳 위쪽부터)
+  useEffect(() => {
+    const vh = window.innerHeight, head = 130 * scale;
+    const t0 = Math.min(y - PAD, top) * scale, t1 = Math.max(y + h + PAD, top + ch) * scale;
+    const want = t1 - t0 < vh - head - 20 ? t0 - head - (vh - head - (t1 - t0)) / 2 : (y - PAD) * scale - head - 10;
+    window.scrollTo({ top: Math.max(0, want), behavior: 'smooth' });
+  }, [kind, step, scale, y, h, top, ch]);
+  const last = step === steps.length - 1;
+  const btn = { height: 40, padding: '0 16px', border: 0, borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' } as const;
+
+  return (
+    <>
+      <div style={{ position: 'absolute', left: x - PAD, top: y - PAD, width: w + PAD * 2, height: h + PAD * 2, zIndex: 40, borderRadius: 16, pointerEvents: 'none', boxShadow: '0 0 0 4px #4a86f0, 0 0 0 9999px rgba(31,36,48,.55)', transition: 'all .25s ease' }} />
+      <div ref={card} role="dialog" aria-label={kind === 'ai' ? 'AI 맞춤 추천 안내' : '신청 준비 안내'} style={{ position: 'absolute', left, top, width: CARD_W, zIndex: 41, background: '#fff', borderRadius: 20, padding: '22px 22px 18px', boxShadow: '0 12px 32px rgba(17,24,39,.2)', boxSizing: 'border-box', transition: 'top .25s ease, left .25s ease' }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: '#3b6ff0' }}>안내 {step + 1}/{steps.length}</div>
+        <p style={{ margin: '8px 0 18px', fontSize: 15, lineHeight: 1.6, color: '#1f2329', whiteSpace: 'pre-line' }}>{s.msg}</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button type="button" onClick={onEnd} style={{ marginRight: 'auto', border: 0, background: 'none', padding: 0, color: '#8b93a1', fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', fontFamily: 'inherit' }}>안내 끝내기</button>
+          <button type="button" onClick={onPrev} disabled={step === 0} style={{ ...btn, background: '#f1f3f6', color: '#4b5563', opacity: step === 0 ? 0.45 : 1, cursor: step === 0 ? 'default' : 'pointer' }}>이전</button>
+          <button type="button" onClick={onNext} style={{ ...btn, background: '#3b6ff0', color: '#fff' }}>{last ? '끝내기' : '다음'}</button>
+        </div>
+      </div>
+    </>
+  );
+}

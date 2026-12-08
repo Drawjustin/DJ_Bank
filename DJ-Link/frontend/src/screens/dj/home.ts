@@ -37,7 +37,7 @@ const CAL_GRID: HotSpec[] = Array.from({ length: 31 }, (_, i) => {
   const col = cell % 7, row = Math.floor(cell / 7);
   const dd = String(d).padStart(2, '0');
   const x = [392, 532, 672, 812, 951, 1091, 1231][col], y = 1377 + 72 * row;
-  return EV_DAYS.includes(dd) ? V(x, y, 140, 72, dd === '07' ? '' : dd) : T(x, y, 140, 72, `12월 ${d}일에는 열리는 교육 · 설명회가 없어요.`);
+  return EV_DAYS.includes(dd) ? V(x, y, 140, 72, dd === '10' ? '' : dd) : T(x, y, 140, 72, `12월 ${d}일에는 열리는 교육 · 설명회가 없어요.`);
 });
 const MONTH: HotSpec[] = [T(391, 1294, 36, 36, '11월 교육 · 설명회는 모두 끝났어요.'), T(1335, 1294, 36, 36, '1월 일정은 기업마당에 올라오면 바로 보여드려요.')];
 const CAL_TOOLS: HotSpec[] = [V(1243, 1242, 68, 36, ''), V(1315, 1242, 56, 36, 'list'), ...MONTH, ...CAL_GRID];
@@ -45,12 +45,12 @@ const CAL_TOOLS_LIST: HotSpec[] = [V(1243, 1242, 68, 36, ''), V(1315, 1242, 56, 
 const common = (h: number): HotSpec[] => [...TOP, I(358, h - 120, 52, 24, 'terms'), I(420, h - 120, 110, 24, 'privacy')];
 
 export type HomeView = { img: string; h: number; hot: HotSpec[] };
-export const HOME_BASE: HomeView = { img: c('h_base'), h: 2124, hot: [...common(2124), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069833'), U(391,1840,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069702')] };
+export const HOME_BASE: HomeView = { img: c('h_base'), h: 2123, hot: [...common(2123), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069789'), U(391,1840,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069757')] };
 export const HOME_VIEWS: Record<string, HomeView> = {
   '04': { img: c('h_cal_04'), h: 2054, hot: [...common(2054), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069834')] },
-  '10': { img: c('h_cal_10'), h: 2123, hot: [...common(2123), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069789'), U(391,1840,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069757')] },
+  '07': { img: c('h_cal_07'), h: 2054, hot: [...common(2054), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069702')] },
   '11': { img: c('h_cal_11'), h: 2054, hot: [...common(2054), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069787')] },
   '16': { img: c('h_cal_16'), h: 2054, hot: [...common(2054), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069824')] },
   '18': { img: c('h_cal_18'), h: 2123, hot: [...common(2123), ...CAL_TOOLS, U(391,1770,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069700'), U(391,1840,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069698')] },
-  'list': { img: c('h_cal_list'), h: 1927, hot: [...common(1927), ...CAL_TOOLS_LIST, U(391,1294,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069833'), U(391,1364,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069702'), U(391,1434,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069789'), U(391,1504,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069757'), U(391,1573,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069787'), U(391,1643,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069824')] },
+  'list': { img: c('h_cal_list'), h: 1927, hot: [...common(1927), ...CAL_TOOLS_LIST, U(391,1294,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069789'), U(391,1364,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069757'), U(391,1433,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069787'), U(391,1503,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069824'), U(391,1573,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069700'), U(391,1643,980,70,'https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C127/AX/210/view.do?eventInfoId=EVEN_000000000069698')] },
 };

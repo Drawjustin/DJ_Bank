@@ -1,5 +1,5 @@
 import DjEntryPopup from './DjEntryPopup';
-import { CSSProperties, useEffect, useState } from 'react';
+import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { HotSpec, OVERLAY, SCREENS, byCode } from './registry';
 import { BANNER, BANNER_HOT, HOME_BASE, HOME_VIEWS } from './home';
@@ -13,6 +13,15 @@ import S_INTEREST from '../../assets/dj/chrome/side_interest.webp';
 import { EXTRA, type Box } from './extras';
 import { useServiceUI, type UIKind } from './ServiceUI';
 import GuideModal, { GUIDE_FIRST_SUPPORT } from './GuideModal';
+import { TOURS, TourLayer, type TourKind } from './Tour';
+import { BOT_FACE, WBot } from './wbot/wbot';
+import './wbot/wb.css';
+
+/** AI 맞춤 추천 이용 동의 (이번 접속 동안 유지) */
+const CONSENT = 'djlink.dj.consent';
+const consented = () => sessionStorage.getItem(CONSENT) === '1';
+/** 챗봇 안 링크(참고 프로토타입 주소) → 이 앱 화면 */
+const BOT_LINK: [RegExp, string][] = [[/^#policy/, '01'], [/^#status/, '09'], [/^#interest/, '10'], [/^#ai-p-consent/, '04'], [/^#ai-p-result/, '06'], [/^#apply-/, '12'], [/^#p-/, '03']];
 
 const NAV_KEY = 'djlink.nav';
 
@@ -44,7 +53,7 @@ function useScale(w: number) {
 
 /** DJ Bank 안내 팝업은 세션마다 한 번 (로그인 직후 WEHAGO 소식 팝업과 별개) */
 const LAUNCH_SEEN = 'djlink.dj.entrySeen';
-type Chat = null | 'home' | 'answer' | 'kakao';
+type Chat = null | 'home' | 'kakao';
 
 /** 투명 클릭 영역 */
 function Spot({ s, onClick }: { s: readonly number[]; onClick: () => void }) {
@@ -127,6 +136,28 @@ export default function DjScreen() {
   const [openDrop, setOpenDrop] = useState<number | null>(null);
   const [showNav, setShowNav] = useState(() => localStorage.getItem(NAV_KEY) === '1');
   const [guide, setGuide] = useState<string | null>(null);
+  const [tour, setTour] = useState<{ kind: TourKind; i: number } | null>(null);
+  /** 그림을 다 받아 화면을 바꾼 뒤의 화면 코드 (안내는 그 다음에 띄운다) */
+  const [readyCode, setReadyCode] = useState('');
+  const tourRef = useRef(tour);
+  tourRef.current = tour;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const goRef = useRef<(c: string) => void>(() => undefined);
+  const botBox = useRef<HTMLDivElement>(null);
+  const bot = useRef<WBot | null>(null);
+  if (!bot.current) {
+    bot.current = new WBot({
+      ctx: () => shownRef.current === '03' || shownRef.current === '03-1',
+      consented,
+      link: (h) => {
+        if (h === '#guide') { setChat(null); setGuide(GUIDE_FIRST_SUPPORT); return; }
+        const m = BOT_LINK.find(([re]) => re.test(h));
+        if (m) goRef.current(m[1]);
+      },
+      close: () => setChat(null),
+    });
+  }
   const sui = useServiceUI(scale);
 
   useEffect(() => { ALL_IMGS.forEach(load); }, []);
@@ -144,10 +175,43 @@ export default function DjScreen() {
   // 이용가이드 · 알림은 화면을 바꾸지 않고 지금 화면 위에 연다
   const go = (c: string) => {
     if (c === '00-g') return setGuide(GUIDE_FIRST_SUPPORT);
-    if (c === '00-a') return setBell(true);
-    const to = ALIAS[c] ?? c;
+    if (c === '00-a') { setChat((v) => (v === 'home' ? null : v)); return setBell(true); }
+    if (c === '05-0' || c === '05') sessionStorage.setItem(CONSENT, '1');
+    let to = ALIAS[c] ?? c;
+    if (to === '03' && consented()) to = '03-1';
     if (to === shown && to === code) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     nav(`/dj/${to}`);
+  };
+  goRef.current = go;
+
+  // 챗봇: 처음 한 번 붙이고, 열림 · 화면이 바뀌면 다시 그린다
+  useEffect(() => {
+    const b = bot.current!;
+    if (botBox.current) b.mount(botBox.current);
+    return () => b.unmount();
+  }, []);
+  useEffect(() => { bot.current!.setOpen(chat === 'home'); }, [chat]);
+  useEffect(() => { bot.current!.render(); }, [shown]);
+
+  const tourNext = () => {
+    const t = tourRef.current;
+    if (!t) return;
+    const st = TOURS[t.kind];
+    if (t.i >= st.length - 1) return setTour(null);
+    if (t.kind === 'ai' && t.i === 1) setChecks(Object.fromEntries((EXTRA['04'].checks ?? []).map((_, k) => [k, true])));
+    const nx = st[t.i + 1];
+    setTour({ kind: t.kind, i: t.i + 1 });
+    if (nx.screen !== shownRef.current) go(nx.screen);
+  };
+  const tourPrev = () => {
+    const t = tourRef.current;
+    if (!t || t.i === 0) return;
+    const pv = TOURS[t.kind][t.i - 1];
+    setTour({ kind: t.kind, i: t.i - 1 });
+    if (pv.screen !== shownRef.current) {
+      if (pv.screen === '03') sessionStorage.removeItem(CONSENT);
+      go(pv.screen);
+    }
   };
 
   // 주소가 바뀌면: 새 그림을 준비한 뒤 한 번에 바꾸고 맨 위로
@@ -156,7 +220,7 @@ export default function DjScreen() {
     if (!def) return;
     let alive = true;
     setMenu(false);
-    setChat(null);
+    setChat((v) => (v === 'home' ? v : null));
     setBell(false);
     setKakaoToast(false);
     load(def.img).then(() => {
@@ -170,6 +234,7 @@ export default function DjScreen() {
       setDrops({});
       setOpenDrop(null);
       window.scrollTo(0, 0);
+      setReadyCode(code);
       requestAnimationFrame(() => requestAnimationFrame(() => alive && setFade(1)));
     });
     setLaunch(code === '00' && !sessionStorage.getItem(LAUNCH_SEEN) && !params.get('guide') && !params.get('notice'));
@@ -178,6 +243,18 @@ export default function DjScreen() {
     const timers: number[] = [];
     if (def.auto) timers.push(window.setTimeout(() => nav(`/dj/${def.auto![1]}`), def.auto[0]));
     if (code === '07') timers.push(window.setTimeout(() => setKakaoToast(true), 3000));
+    // 단계 안내: 안내 중이면 이 화면의 단계로 맞추고, 아니면 공고 상세(동의 전) · 신청 준비에서 자동으로 시작
+    const t = tourRef.current;
+    if (t) {
+      if (code !== '05-0') {
+        const st = TOURS[t.kind];
+        let j = st.findIndex((x, k) => k >= t.i && x.screen === code);
+        if (j < 0) j = st.map((x) => x.screen).lastIndexOf(code, t.i);
+        setTour(j < 0 ? null : { kind: t.kind, i: j });
+      }
+    }
+    if ((!t || t.kind !== 'prep') && code === '12') setTour({ kind: 'prep', i: 0 });
+    if (!t && code === '03' && !consented()) setTour({ kind: 'ai', i: 0 });
     return () => { alive = false; timers.forEach((t) => window.clearTimeout(t)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
@@ -207,10 +284,10 @@ export default function DjScreen() {
     else if (type === 'URL') window.open(dest, '_blank', 'noopener');
     else if (type === 'SCROLL') window.scrollTo({ top: Number(dest) * scale, behavior: 'smooth' });
     else if (type === 'NOTE' || type === 'NOTICE' || type === 'DENY' || type === 'LOAD' || type === 'TOGGLE' || type === 'CONFIRM' || type === 'PROFILE') sui.run(type as UIKind, dest, `${def.code}:${i}`);
-    else if (type === 'CHAT') setChat(dest === 'kakao' ? 'kakao' : 'home');
+    else if (type === 'CHAT') { setBell(false); setChat((v) => (dest === 'kakao' ? 'kakao' : v === 'home' ? null : 'home')); }
     else if (type === 'MAIN') nav('/main');
     else if (type === 'GUIDE') setGuide(GUIDE_FIRST_SUPPORT);
-    else if (type === 'BELL') setBell((b) => !b);
+    else if (type === 'BELL') { setChat((v) => (v === 'home' ? null : v)); setBell((b) => !b); }
     else if (type === 'LAYER') setLayer(Number(dest));
     else if (type === 'VIEW') {
       const v = HOME_VIEWS[dest] ? dest : '';
@@ -300,9 +377,33 @@ export default function DjScreen() {
             style={{ position: 'absolute', left: f.hit[0], top: f.hit[1], width: f.hit[2], height: f.hit[3], zIndex: 6, border: 'none', outline: 'none', background: 'transparent', padding: '0 10px', fontSize: f.size ?? 14, color: '#1f2329', borderRadius: 6, fontFamily: 'inherit' }}
           />
         ))}
-
+        {/* 12 신청 준비: 진행률은 체크한 만큼 바뀐다 */}
+        {def.code === '12' && (() => {
+          const n = extra.checks?.length ?? 9;
+          const done = (extra.checks ?? []).filter((c, k) => checks[k] ?? c.on).length;
+          const pct = Math.round((done / n) * 100);
+          return (
+            <div style={{ position: 'absolute', left: 381, top: 317, width: 1000, height: 90, zIndex: 6, background: '#f4f6fa', borderRadius: 16, pointerEvents: 'none' }}>
+              <div style={{ position: 'absolute', left: 24, top: 20, fontSize: 18, fontWeight: 700, color: '#1f2329', lineHeight: '28px' }}>신청 준비 {pct}%</div>
+              <div style={{ position: 'absolute', right: 24, top: 21, fontSize: 15, color: '#6b7280', lineHeight: '26px' }}>{done} / {n} 완료</div>
+              <div style={{ position: 'absolute', left: 24, right: 24, top: 58, height: 8, borderRadius: 4, background: '#e5e7eb', overflow: 'hidden' }}>
+                <div style={{ width: `${pct}%`, height: '100%', background: '#2f5bea', borderRadius: 4, transition: 'width .3s ease' }} />
+              </div>
+            </div>
+          );
+        })()}
+        {tour && readyCode === def.code && TOURS[tour.kind][tour.i].screen === def.code && (
+          <TourLayer kind={tour.kind} step={tour.i} scale={scale} frameH={H} onPrev={tourPrev} onNext={tourNext} onEnd={() => setTour(null)} />
+        )}
         </div>
       </div>
+      {/* 안내 중에는 머리말 · 왼쪽 메뉴도 어둡게 */}
+      {tour && readyCode === def.code && TOURS[tour.kind][tour.i].screen === def.code && (
+        <>
+          <div style={{ position: 'fixed', left: 0, top: 0, right: 0, height: CY * scale, zIndex: 52, background: 'rgba(31,36,48,.55)', pointerEvents: 'none' }} />
+          <div style={{ position: 'fixed', left: 0, top: CY * scale, bottom: 0, width: CX * scale, zIndex: 52, background: 'rgba(31,36,48,.55)', pointerEvents: 'none' }} />
+        </>
+      )}
 
       {/* WEHAGO 머리말 (모든 화면 공통, 위에 고정) */}
       <div style={{ position: 'fixed', left: 0, top: 0, width: 1440, height: CY, transform: `scale(${scale})`, transformOrigin: '0 0', zIndex: 50 }}>
@@ -340,19 +441,12 @@ export default function DjScreen() {
           </div>
         </div>
       )}
-      {/* AI 챗봇 (00-2 홈 → 00-4 답변) */}
-      {chat === 'home' && (
-        <Floating src={OVERLAY.chatHome} w={315} h={514} k={ck} style={{ right: 16, top: 64 * scale, borderRadius: 16, overflow: 'hidden', boxShadow: '0 8px 28px rgba(0,0,0,0.18)' }} spots={[
-          [270, 2, 40, 40, () => setChat(null)],
-          ...[293, 321, 348, 376, 404].map((y) => [10, y, 295, 26, () => setChat('answer')] as [number, number, number, number, () => void]),
-        ]} />
-      )}
-      {chat === 'answer' && (
-        <Floating src={OVERLAY.chatAnswer} w={634} h={1002} k={(315 / 634) * ck} style={{ right: 16, top: 64 * scale, borderRadius: 16, boxShadow: '0 8px 28px rgba(0,0,0,0.18)', overflow: 'hidden', background: '#fff' }} spots={[
-          [10, 15, 60, 60, () => setChat('home')],
-          [560, 15, 60, 55, () => setChat(null)],
-          [20, 485, 280, 50, () => go('01')],
-        ]} />
+      {/* DJ Bank AI 챗봇 (머리말 챗봇 버튼 · 공고 상세 오른쪽 아래 아이콘) */}
+      <div ref={botBox} style={{ position: 'fixed', right: 12, top: 72 * scale, width: 420, height: (window.innerHeight - 80 * scale) / ck, maxHeight: 760, transform: `scale(${ck})`, transformOrigin: 'top right', zIndex: 60, display: chat === 'home' ? 'block' : 'none' }} />
+      {(def.code === '03' || def.code === '03-1') && chat !== 'home' && !tour && (
+        <div role="button" aria-label="DJ Bank AI 챗봇 열기" onClick={() => { setBell(false); setChat('home'); }}
+          style={{ position: 'fixed', right: 28 * ck, bottom: 28 * ck, width: 60 * ck, height: 60 * ck, borderRadius: '50%', background: 'linear-gradient(140deg,#e9f0ff,#f1ebff)', border: '1px solid #dfe5f5', boxShadow: '0 8px 24px rgba(47,91,234,.28)', cursor: 'pointer', zIndex: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          dangerouslySetInnerHTML={{ __html: BOT_FACE('wbfab').replace('<svg', `<svg width="${48 * ck}" height="${48 * ck}"`) }} />
       )}
 
       {/* 07 조건 시뮬레이터: 카카오톡 알림 → 채팅창 */}
