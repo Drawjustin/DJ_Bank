@@ -4,6 +4,7 @@
  * K-뷰티론 2회차는 [신청 시작하기]를 누르면 작성중, 신청 준비에서 [접수를 마쳤어요]를 누르면 접수 완료로 바뀐다.
  * 페르소나: (주)탐라코스랩 (가상 회사). 좌표는 프레임(1440) 기준, 본문 폭 1000.
  */
+import { createPortal } from 'react-dom';
 import { useLayoutEffect, useRef, useState } from 'react';
 import FOOT from '../../assets/dj/c/foot.webp';
 
@@ -183,9 +184,9 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
         </div>
       </div>
 
-      {ask && (
-        <div onClick={(e) => { if (e.target === e.currentTarget) setAsk(null); }} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(17,24,39,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ width: 400, background: '#fff', borderRadius: 16, padding: '26px 24px 20px', boxShadow: '0 12px 32px rgba(0,0,0,.2)', fontFamily: "'Noto Sans KR', sans-serif" }}>
+      {ask && createPortal(
+        <div onClick={(e) => { if (e.target === e.currentTarget) setAsk(null); }} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 400, background: '#fff', borderRadius: 16, padding: '26px 24px 20px', border: '1px solid #e5e7eb', boxShadow: '0 16px 40px rgba(0,0,0,.18)', fontFamily: "'Noto Sans KR', sans-serif" }}>
             <div style={{ fontSize: 17, fontWeight: 700 }}>목록에서 삭제할까요?</div>
             <p style={{ margin: '10px 0 20px', fontSize: 14, lineHeight: 1.6, color: '#4b5563' }}>‘{ask.t}’을(를) 신청 현황에서 지워요. 소관기관에 낸 신청은 취소되지 않아요.</p>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -193,7 +194,8 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
               <button type="button" onClick={() => remove(ask)} style={solid}>삭제</button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
