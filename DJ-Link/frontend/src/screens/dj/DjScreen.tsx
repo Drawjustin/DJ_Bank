@@ -19,6 +19,7 @@ import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
 import FundTx, { FundRec } from './FundTx';
 import CompanyEdit from './CompanyEdit';
+import FundPlan from './FundPlan';
 import TextLayer, { type TextItem } from './TextLayer';
 /** 그림 화면마다 깔아 둘 실제 글자 (text/<이미지 이름>.json) */
 const TEXT = Object.fromEntries(Object.entries(import.meta.glob<TextItem[]>('./text/*.json', { eager: true, import: 'default' })).map(([k, v]) => [k.replace(/^.*\/|\.json$/g, ''), v]));
@@ -446,8 +447,9 @@ export default function DjScreen() {
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
         {!(live && refH) && !coded && TEXT[imgKey(img)] && <TextLayer items={TEXT[imgKey(img)]} />}
-        {def.code === '05' && <CompanyEdit />}
+        {def.code === '05' && <CompanyEdit on={[0, 1, 2, 3, 4, 5].map((k) => checks[k] ?? !!extra.checks?.[k]?.on)} />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
+        {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} />}
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>

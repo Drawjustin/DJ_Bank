@@ -1167,7 +1167,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch (e) { /* storage off */ } },
   clear() { try { Object.keys(localStorage).filter((k) => k.indexOf(PREFIX) === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* storage off */ } }
 };
-const DEF_PROFILE = { name: '김하늘', title: '대표', company: '(주)탐라코스랩', cash: 180000000, opProfit: '1억 1,000만 원', youth: 4, women: true, region: '제주', regionOn: true, regionLabel: '제주특별자치도 제주시', industry: '제조업 · 화장품', industryOn: true, est: '2021-06', estOn: true, revenue: '14.2억 원 (2025년)', revOn: true, employees: 11, empOn: true, exportOn: false, exportRec: '없음 · 미국 온라인몰 입점 계약 체결, 2027년 상반기 첫 선적 예정',
+const DEF_PROFILE = { name: '김하늘', title: '대표', company: '(주)탐라코스랩', cash: 180000000, opProfit: '1억 1,000만 원', youth: 4, women: true, region: '제주', regionOn: true, regionLabel: '제주특별자치도 제주시', industry: '제조업 · 화장품', industryOn: true, est: '2021-06', estOn: true, revenue: '14.2억 원 (2025년)', revOn: true, employees: 11, empOn: true, exportOn: true, exportRec: '없음 · 미국 온라인몰 입점 계약 체결, 2027년 상반기 첫 선적 예정',
   picks: { p: ['운전자금 (위탁생산 · 부자재 발주)', '수출 · 해외 진출'], s: ['스마트공장 · 디지털 전환', '수출 · 판로 개척'] }, amount: { p: '1억 원 ~ 1억 5천만 원', s: '3천만 원 ~ 1억 원' },
   memo: '내년 상반기 미국 온라인몰 입점용 신제품(세럼 2종) 초도 물량을 국내 OEM사에 발주했어요. 발주 금액은 1억 3,200만 원, 납기는 2027년 4월이고, 대금을 1~2월에 나눠서 줘야 해서 운전자금이 필요해요.' };
 const listDef = () => ({ q: '', kind: 'all', cat: '전체', region: '전국', open: true, noApp: false, adv: false, amin: '', amax: '', amtNone: false, pfrom: '', pto: '', size: '', tgs: [], inds: [], view: 'grid', sort: 'v', page: 1 });
@@ -1196,7 +1196,7 @@ function checklist(p) {
 const dl = (p) => DJM.daysLeft(p, TODAY);
 const progOf = (a) => { const p = byId.get(a.id); if (!p) return 0; const L = checklist(p); return Math.round(L.filter((c) => a.checks && a.checks[c[0]]).length / L.length * 100); };
 
-if (store.get('seedV', '') !== 'r29') { S.saved = null; S.apps = null; S.profile = clone(DEF_PROFILE); store.set('profile', S.profile); store.set('seedV', 'r29'); }
+if (store.get('seedV', '') !== 'r30') { S.saved = null; S.apps = null; S.profile = clone(DEF_PROFILE); store.set('profile', S.profile); store.set('seedV', 'r30'); }
 if (S.apps) { const w = S.apps.filter((a) => a.status === '작성중' && byId.has(a.id)); if (w.length && w.every((a) => (dl(byId.get(a.id)) ?? 0) < 0)) { S.saved = null; S.apps = null; } }
 if (S.saved === null || S.apps === null) {
   const rp = evalKind('p').relevant, rs = evalKind('s').relevant, all = evalKind(null).relevant;
