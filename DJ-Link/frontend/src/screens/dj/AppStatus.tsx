@@ -58,7 +58,7 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
   const [ask, setAsk] = useState<App | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const st = sessionStorage.getItem(KB2);
-  const all = [...(st === 'draft' ? [kb2('draft')] : st === 'done' ? [kb2('done')] : []), ...WON].filter((a) => !hide.includes(a.id));
+  const all = [...(st === 'draft' ? [kb2('draft')] : st === 'done' ? [kb2('done')] : st === 'review' ? [kb2('review')] : []), ...WON].filter((a) => !hide.includes(a.id));
   const list = filter ? all.filter((a) => a.stage === filter) : all;
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(page, pages);
@@ -98,7 +98,7 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
             </div>
             <button type="button" onClick={() => go('10')} style={{ ...outline, height: 50, padding: '0 22px', border: '1.5px solid #5b4bd8', borderRadius: 10, color: '#4b3cc9', fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1.5h12v13l-6-3.6-6 3.6z" fill="#4b3cc9" /></svg>관심 공고 보기
-              <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#5b4bd8', color: '#fff', fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>5</span>
+              <span style={{ width: 22, height: 22, borderRadius: '50%', background: '#5b4bd8', color: '#fff', fontSize: 13, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{sessionStorage.getItem('djlink.dj.kbSave') === '1' ? 5 : 4}</span>
             </button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 26 }}>

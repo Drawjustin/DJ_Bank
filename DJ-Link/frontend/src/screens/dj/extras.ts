@@ -6,7 +6,7 @@
 import type { HotSpec } from './registry';
 
 export type Box = [number, number, number]; // x, y, 한 변
-export type Check = { hit: [number, number, number, number]; box: Box; on: boolean; color: string; round?: boolean };
+export type Check = { hit: [number, number, number, number]; box: Box; on: boolean; color: string; round?: boolean; /** 그림엔 빈칸인데 처음부터 체크된 칸 (표시를 직접 그린다) */ draw?: boolean };
 export type Radio = { items: { hit: [number, number, number, number]; box: Box }[]; sel: number; color: string };
 export type Drop = { hit: [number, number, number, number]; options: string[]; value: [number, number, number, number]; size?: number };
 export type Field = { hit: [number, number, number, number]; placeholder: string; size?: number; enter?: 'LOAD' };
@@ -203,7 +203,8 @@ export const EXTRA: Record<string, Extra> = {
   '12': {
     back: [N(381, 150, 40, 19, '00')],
     front: [...footer(380, 1723)],
-    checks: [542, 613, 685, 757, 973, 1022, 1094, 1166, 1237].map((y): Check => ({ hit: [406, y - 14, 950, 48], box: [410, y, 20], on: false, color: '#2f5bea' })),
+    // 자격 확인 중 우리 회사가 이미 충족하는 3개(중소기업 · 지역 · 신청 기간)는 미리 체크
+    checks: [542, 613, 685, 757, 973, 1022, 1094, 1166, 1237].map((y, i): Check => ({ hit: [406, y - 14, 950, 48], box: [410, y, 20], on: i < 3, draw: i < 3, color: '#2f5bea' })),
     gate: { need: [0, 1, 2, 3, 4, 5, 6, 7, 8], btn: [1249, 1608, 132, 44], label: '접수를 마쳤어요', to: '09-2', msg: '자격 확인과 서류 준비를 모두 체크하면 누를 수 있어요.' },
   },
   '13': {

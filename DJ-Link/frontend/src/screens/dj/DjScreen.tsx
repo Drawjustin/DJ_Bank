@@ -160,6 +160,7 @@ export default function DjScreen() {
   /** 끼워 넣은 정책자금 찾기의 높이 (프레임 기준, 0이면 아직 준비 전) */
   const [refH, setRefH] = useState(0);
   const [kbOn, setKbOn] = useState(kbSaved);
+  const [, setKb2Tick] = useState(0);
   /** 코드로 그린 신청 현황의 높이 */
   const [statusH, setStatusH] = useState(0);
   const [resetAsk, setResetAsk] = useState(false);
@@ -204,7 +205,16 @@ export default function DjScreen() {
     if (c === '05-0' || c === '05') sessionStorage.setItem(CONSENT, '1');
     // 신청 현황: K-뷰티론 2회차는 신청 준비에 들어가면 작성중, 접수를 마치면 접수 완료
     if (c === '12' && !sessionStorage.getItem(KB2)) sessionStorage.setItem(KB2, 'draft');
-    if (c === '09-2' && shownRef.current === '12') sessionStorage.setItem(KB2, 'done');
+    if (c === '09-2' && shownRef.current === '12' && sessionStorage.getItem(KB2) !== 'done') {
+      sessionStorage.setItem(KB2, 'done');
+      // 접수 후 잠시 뒤 기관에서 서류를 확인하고 심사중으로 바뀐다 (시연용)
+      window.setTimeout(() => {
+        if (sessionStorage.getItem(KB2) !== 'done') return;
+        sessionStorage.setItem(KB2, 'review');
+        setKb2Tick((t) => t + 1);
+        sui.run('NOTE', 'K-뷰티론 2회차 접수 서류가 확인돼 심사가 시작됐어요. 신청 현황에서 심사중으로 바뀌었어요.');
+      }, 20000);
+    }
     let to = ALIAS[c] ?? c;
     if (to === '03' && consented()) to = '03-1';
     // 이용 동의는 한 번 하면 다시 묻지 않는다 (기업 정보 화면의 [이전]으로 돌아갈 때만 보여준다)
@@ -320,7 +330,8 @@ export default function DjScreen() {
   const hv = def.code === '00' ? (view ? HOME_VIEWS[view] ?? HOME_BASE : HOME_BASE) : null;
   const kbGone = def.code === '10' && !kbOn;
   // K-뷰티론 2회차 신청: 작성중이면 이어서 작성, 접수 완료면 신청 현황
-  const kb2 = sessionStorage.getItem(KB2);
+  const kb2raw = sessionStorage.getItem(KB2);
+  const kb2 = kb2raw === 'review' ? 'done' : kb2raw;
   const img = hv ? hv.img : kbGone ? S10_NOKB : def.img;
   // 정책자금 찾기(01) · 조건 시뮬레이터(07)는 실제로 동작하는 참고 프로토타입을 끼워 넣는다
   const live = def.code === '01' || def.code === '07';
@@ -347,7 +358,7 @@ export default function DjScreen() {
 
   const onHot = ([, , , , type, dest]: HotSpec, i: number) => {
     if (type === 'KBSAVE') return setKb(!kbOn);
-    if (type === 'APPLY') return go(kb2 === 'done' ? '09-2' : '12');
+    if (type === 'APPLY') return go(kb2raw === 'review' ? '09-3' : kb2 === 'done' ? '09-2' : '12');
     if (type === 'NAVIGATE') go(dest);
     else if (type === 'URL') window.open(dest, '_blank', 'noopener');
     else if (type === 'SCROLL') window.scrollTo({ top: Number(dest) * scale, behavior: 'smooth' });
@@ -417,7 +428,7 @@ export default function DjScreen() {
           <div style={{ position: 'absolute', left: 551, top: 317, width: 119, height: 44, zIndex: 3, boxSizing: 'border-box', borderRadius: 10, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1.5px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 14.5, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff', letterSpacing: -0.3 }}>{kb2 === 'done' ? '신청 현황 보기' : '이어서 작성하기'}</div>
         )}
         {kb2 && def.code === '06' && (
-          <div style={{ position: 'absolute', left: 1226, top: 666, width: 132, height: 36, zIndex: 3, boxSizing: 'border-box', borderRadius: 8, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>{kb2 === 'done' ? '접수 완료' : '이어서 작성'}</div>
+          <div style={{ position: 'absolute', left: 1226, top: 666, width: 132, height: 36, zIndex: 3, boxSizing: 'border-box', borderRadius: 8, background: kb2 === 'done' ? '#fff' : '#2e5cea', border: kb2 === 'done' ? '1px solid #2e5cea' : 0, color: kb2 === 'done' ? '#2e5cea' : '#fff', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', boxShadow: '0 0 0 3px #fff' }}>{kb2raw === 'review' ? '심사중' : kb2 === 'done' ? '접수 완료' : '이어서 작성'}</div>
         )}
         {kbGone && (
           <>
@@ -436,7 +447,7 @@ export default function DjScreen() {
           const on = checks[i] ?? c.on;
           return (
             <div key={`c${i}`}>
-              {on !== c.on && <Mark box={c.box} on={on} color={c.color} round={c.round} />}
+              {(c.draw ? on : on !== c.on) && <Mark box={c.box} on={on} color={c.color} round={c.round} />}
               <Spot s={c.hit} onClick={() => setChecks((m) => {
                 const v = !(m[i] ?? c.on);
                 const g = extra.gate;
