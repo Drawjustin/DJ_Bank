@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFit, EdgeFill } from './fit';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { POLICY_SUMMARY as P } from '../data/demo';
 import dash from '../assets/wehago-dashboard.webp';
@@ -61,13 +62,7 @@ export default function DashboardV2() {
   const [params, setParams] = useSearchParams();
   const showNews = params.get('popup') === 'news';
   const [alert, setAlert] = useState(params.get('alert') === '1');
-  const [scale, setScale] = useState(() => window.innerWidth / W);
-
-  useEffect(() => {
-    const on = () => setScale(window.innerWidth / W);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
+  const { scale, ox } = useFit(W);
   // 소식 팝업을 닫고 잠시 뒤 정책자금 알림이 도착하는 연출 (?alert=1 이면 바로)
   useEffect(() => {
     if (alert || showNews) return;
@@ -85,8 +80,9 @@ export default function DashboardV2() {
   };
 
   return (
-    <div style={{ width: '100%', height: H * scale, overflow: 'hidden', background: '#fff' }}>
-      <div style={{ width: W, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
+    <div style={{ width: '100%', height: H * scale, overflow: 'hidden', position: 'relative', background: '#fff' }}>
+      <EdgeFill src={dash} H={H} scale={scale} ox={ox} />
+      <div style={{ width: W, height: H, position: 'relative', marginLeft: ox, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <img src={dash} alt="WEHAGO" draggable={false} style={{ display: 'block', width: W, height: H }} />
         {/* 헤더 사용자 이름: 캡처의 실명은 지우고 시연용 페르소나로 표시 */}
         <div style={{ position: 'absolute', left: 1000, top: 19, width: 119, height: 16, textAlign: 'right', fontSize: 12.5, lineHeight: '16px', color: '#888', letterSpacing: -0.3, whiteSpace: 'nowrap', pointerEvents: 'none' }}>김하늘 대표</div>

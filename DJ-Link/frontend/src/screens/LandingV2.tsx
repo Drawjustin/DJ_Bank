@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFit, EdgeFill } from './fit';
 import { useNavigate } from 'react-router-dom';
 import landing from '../assets/wehago-landing.png';
 import heroVideo from '../assets/wehago-hero@2x.mp4';
@@ -95,16 +96,12 @@ function TypingPrompt() {
 
 export default function LandingV2() {
   const nav = useNavigate();
-  const [scale, setScale] = useState(() => window.innerWidth / W);
-  useEffect(() => {
-    const on = () => setScale(window.innerWidth / W);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
+  const { scale, ox } = useFit(W);
 
   return (
-    <div style={{ width: '100%', height: H * scale, overflow: 'hidden', background: '#fff' }}>
-      <div style={{ width: W, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
+    <div style={{ width: '100%', height: H * scale, overflow: 'hidden', position: 'relative', background: '#fff' }}>
+      <EdgeFill src={landing} H={H} scale={scale} ox={ox} />
+      <div style={{ width: W, height: H, position: 'relative', marginLeft: ox, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <img src={landing} alt="WEHAGO" draggable={false} style={{ display: 'block', width: W, height: H }} />
         <video
           src={heroVideo}

@@ -18,6 +18,7 @@ import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
 import FundTx, { FundRec } from './FundTx';
+import CompanyEdit from './CompanyEdit';
 import KakaoChat from './KakaoChat';
 import S10_NOKB from '../../assets/dj/c/s10_nokb.webp';
 
@@ -408,13 +409,15 @@ export default function DjScreen() {
   /** 지금 화면 폭을 프레임 좌표로 (1440보다 넓으면 머리말 오른쪽 아이콘을 오른쪽 끝에 붙인다) */
   const FW = Math.max(1440, window.innerWidth / scale);
   const DX = FW - 1440;
+  /** 넓은 화면: 본문은 왼쪽 메뉴 오른쪽 빈자리 가운데에 둔다 (화면 px) */
+  const OXC = (DX / 2) * scale;
   const side = sideOf(def.code);
   const sideH = SIDE_H * scale;
 
   return (
     <div style={{ width: '100%', minHeight: '100vh', height: (H + (def.code.startsWith('01') ? 84 : 0)) * scale, overflow: 'hidden', background: '#fff' }}>
       {/* 본문 (머리말 · 왼쪽 메뉴 자리를 비워 둔 프레임) */}
-      <div style={{ width: 1440, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
+      <div style={{ width: 1440, height: H, position: 'relative', marginLeft: OXC, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: H, opacity: fade, transition: fade ? 'opacity .18s ease-out' : 'none' }}>
         {def.code === '05-0' && (
           <div style={{ position: 'absolute', left: 881 - 32, top: 503 - 32, width: 64, height: 64, background: '#fff', zIndex: 4, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -423,6 +426,7 @@ export default function DjScreen() {
         )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
+        {def.code === '05' && <CompanyEdit />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} />}
         {live && (
@@ -534,7 +538,7 @@ export default function DjScreen() {
           );
         })()}
         {tour && readyCode === def.code && TOURS[tour.kind][tour.i].screen === def.code && (
-          <TourLayer kind={tour.kind} step={tour.i} scale={scale} frameH={H} onPrev={tourPrev} onNext={tourNext} onEnd={endTour} />
+          <TourLayer kind={tour.kind} step={tour.i} scale={scale} ck={ck} frameH={H} onPrev={tourPrev} onNext={tourNext} onEnd={endTour} />
         )}
         </div>
       </div>
@@ -613,7 +617,7 @@ export default function DjScreen() {
       )}
       {/* 정책자금 찾기: AI 맞춤 추천 바는 화면 아래에 늘 떠 있다 (참고 프로토타입 aidock) */}
       {def.code.startsWith('01') && (
-        <div style={{ position: 'fixed', left: 0, bottom: 0, width: 1440, height: 0, transform: `scale(${scale})`, transformOrigin: '0 100%', zIndex: 45, pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', left: OXC, bottom: 0, width: 1440, height: 0, transform: `scale(${scale})`, transformOrigin: '0 100%', zIndex: 45, pointerEvents: 'none' }}>
           <section className="djl-aidock" aria-label="AI 맞춤 추천" style={{ position: 'absolute', left: 381, bottom: 16, width: 1000, boxSizing: 'border-box', pointerEvents: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderRadius: 999, padding: '10px 10px 10px 26px', background: '#fff', border: '1px solid #e5e7eb', boxShadow: '0 8px 24px rgba(17,24,39,.12)' }}>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#1f2329' }}><em style={{ fontStyle: 'normal', fontWeight: 700, color: '#2f5bea' }}>945개</em>의 정책자금 · 보조금 공고를 지금 확인해 보세요!</p>
             <a href="#/dj/04" onClick={(e) => { e.preventDefault(); go('04'); }} style={{ background: '#2f5bea', color: '#fff', borderRadius: 999, minHeight: 44, padding: '0 20px 0 8px', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
@@ -627,7 +631,7 @@ export default function DjScreen() {
       )}
       {/* DJ Bank AI 챗봇 (머리말 챗봇 버튼 · 공고 상세 오른쪽 아래 아이콘) */}
       <div ref={botBox} style={{ position: 'fixed', right: 12, top: 72 * scale, width: 420, height: (window.innerHeight - 80 * scale) / ck, maxHeight: 760, transform: `scale(${ck})`, transformOrigin: 'top right', zIndex: 60, display: chat === 'home' ? 'block' : 'none' }} />
-      {(def.code === '03' || def.code === '03-1') && chat !== 'home' && !tour && (
+      {(def.code === '03' || def.code === '03-1') && chat !== 'home' && (!tour || TOURS[tour.kind][tour.i]?.fab) && (
         <div role="button" aria-label="DJ Bank AI 챗봇 열기" onClick={() => { setBell(false); setChat('home'); }}
           style={{ position: 'fixed', right: 28 * ck, bottom: 28 * ck, width: 60 * ck, height: 60 * ck, borderRadius: '50%', background: 'linear-gradient(140deg,#e9f0ff,#f1ebff)', border: '1px solid #dfe5f5', boxShadow: '0 8px 24px rgba(47,91,234,.28)', cursor: 'pointer', zIndex: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           dangerouslySetInnerHTML={{ __html: BOT_FACE('wbfab').replace('<svg', `<svg width="${48 * ck}" height="${48 * ck}"`) }} />

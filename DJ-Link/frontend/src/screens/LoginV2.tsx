@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { useFit, EdgeFill } from './fit';
 import { useNavigate } from 'react-router-dom';
 import loginImg from '../assets/wehago-login.png';
 
@@ -21,16 +22,11 @@ const field: React.CSSProperties = {
 
 export default function LoginV2() {
   const nav = useNavigate();
-  const [scale, setScale] = useState(() => window.innerWidth / W);
+  const { scale, ox } = useFit(W);
   const [id, setId] = useState('');
   const [pw, setPw] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => {
-    const on = () => setScale(window.innerWidth / W);
-    window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, []);
 
   const ready = id.length > 0 && pw.length > 0;
   const submit = (e?: FormEvent) => {
@@ -41,8 +37,9 @@ export default function LoginV2() {
   };
 
   return (
-    <div style={{ width: '100%', height: Math.max(H * scale, window.innerHeight), overflow: 'hidden', background: '#f8f9fe' }}>
-      <form onSubmit={submit} style={{ width: W, height: H, position: 'relative', transform: `scale(${scale})`, transformOrigin: '0 0', background: `url(${loginImg}) 0 0 / ${W}px ${H}px no-repeat` }}>
+    <div style={{ width: '100%', height: Math.max(H * scale, window.innerHeight), overflow: 'hidden', position: 'relative', background: '#f8f9fe' }}>
+      <EdgeFill src={loginImg} H={H} scale={scale} ox={ox} />
+      <form onSubmit={submit} style={{ width: W, height: H, position: 'relative', marginLeft: ox, transform: `scale(${scale})`, transformOrigin: '0 0', background: `url(${loginImg}) 0 0 / ${W}px ${H}px no-repeat` }}>
         {/* 상단 로고 */}
         <div role="button" onClick={() => nav('/')} style={{ position: 'absolute', left: 14, top: 8, width: 150, height: 38, background: '#fff', display: 'flex', alignItems: 'center', paddingLeft: 8, cursor: 'pointer' }}>
           <span style={logoText(19)}>FAKE_WEHAGO</span>
