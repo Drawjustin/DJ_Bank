@@ -14,7 +14,7 @@ import { EXTRA, type Box } from './extras';
 import { useServiceUI, type UIKind } from './ServiceUI';
 import GuideModal, { GUIDE_FIRST_SUPPORT } from './GuideModal';
 import { TOURS, TourLayer, type TourKind } from './Tour';
-import { BOT_FACE, WBot } from './wbot/wbot';
+import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
 
 /** AI 맞춤 추천 이용 동의 (이번 접속 동안 유지) */
@@ -149,6 +149,7 @@ export default function DjScreen() {
   if (!bot.current) {
     bot.current = new WBot({
       ctx: () => shownRef.current === '03' || shownRef.current === '03-1',
+      mode: () => (shownRef.current === '03' || shownRef.current === '03-1' ? 'dj' : 'we'),
       consented,
       link: (h) => {
         if (h === '#guide') { setChat(null); setGuide(GUIDE_FIRST_SUPPORT); return; }
@@ -409,6 +410,12 @@ export default function DjScreen() {
       <div style={{ position: 'fixed', left: 0, top: 0, width: 1440, height: CY, transform: `scale(${scale})`, transformOrigin: '0 0', zIndex: 50 }}>
         <img src={TOP} alt="WEHAGO" draggable={false} style={{ display: 'block', width: 1440, height: CY }} />
         {(bellRead) && <div style={{ position: 'absolute', left: 1082, top: 12, width: 18, height: 18, borderRadius: '50%', background: '#fff' }} />}
+        {/* 공고 상세 밖에서는 머리말 챗봇 버튼이 WEHAGO AI WE봇 */}
+        {def.code !== '03' && def.code !== '03-1' && (
+          <div style={{ position: 'absolute', left: 1222, top: 9, width: 46, height: 46, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+            <img src={WE_HDR} alt="AI WE봇" style={{ width: 38, height: 38 }} />
+          </div>
+        )}
         {TOP_HOT.map((h, i) => <Spot key={`t${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
       </div>
       {/* 왼쪽 메뉴 (모든 화면 공통, 왼쪽에 고정) */}

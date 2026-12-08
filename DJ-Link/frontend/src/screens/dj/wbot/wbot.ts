@@ -4,6 +4,12 @@
  * 공고 상세(03 · 03-1)에서 열면 "이 공고 추천 질문"이 함께 나온다.
  */
 import { GI } from './gi';
+import WE_CHAR from '../../../assets/dj/we/char.webp';
+import WE_T0 from '../../../assets/dj/we/t0.webp';
+import WE_T1 from '../../../assets/dj/we/t1.webp';
+import WE_T2 from '../../../assets/dj/we/t2.webp';
+import WE_T3 from '../../../assets/dj/we/t3.webp';
+export { default as WE_HDR } from '../../../assets/dj/we/hdr.webp';
 
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const fmt = (n: number) => n.toLocaleString('ko-KR');
@@ -38,6 +44,28 @@ const SUG = [['self', '보조금 사업도 자부담이 있나요?'], ['amt', '�
 /** 공고 상세에서 보이는 "이 공고 추천 질문" (피그마) */
 const CTX_Q = [['fit', '우리 회사는 이 공고에 신청할 자격이 되나요?'], ['age', '우리 회사 업력이 이 공고 조건에 맞나요?'], ['pdoc', '이 공고 서류를 WEHAGO로 뽑을 수 있나요?'], ['sim', '우리 회사에 더 잘 맞는 비슷한 공고가 있나요?']];
 const TITLE: Record<string, string> = { diff: '정책자금 · 보조금 문의', ai: 'DJ Bank 정책자금 추천 문의', consent: '동의 · 기업 정보 문의', due: '마감 임박 공고 문의', status: '신청 현황 문의', prep: '신청 준비 문의', interest: '관심 공고 문의', docs: '신청 서류 문의', region: '지역별 공고 문의', acct: '계좌 · 이체 문의', self: '자부담 문의', amt: '지원 금액 문의', find: '공고 찾기 문의', p: '공고 문의', none: 'DJ Bank 문의' };
+
+/** 홈 등 공고 상세 밖에서 여는 WEHAGO AI WE봇 (실제 WEHAGO 챗봇 모양) */
+const WE_ANN = ['※ WEHAGO 서비스 이용 안내 ※', '※ WEHAGO QR 2차 인증 이용가이드 안내※'];
+const WE_TOP = [['w2fa', '2차 인증을 사전 동의 없이 의무로 적용하는 기준은 뭔가요, 꼭 등록해야 하나요?'], ['wqr', '11월부터 QR 2차 인증을 매번 해야 하나요, 생략도 가능해요?'], ['wphone', '2차 인증을 휴대폰 2대로도 받을 수 있나요, 꼭 한 대만 써야 하나요?'], ['wip', '접속 허용 위치를 등록하면 2차 인증을 면제할 수 있나요?'], ['wco', '회사인증 방법 알려주세요.']];
+const WE_TOPICS: [string, string, string, string][] = [['wintro', '도입문의', WE_T0, 'WEHAGO 도입 상담은 어떻게 받나요?'], ['wjoin', '회원가입 및 결제/환불', WE_T1, '회원가입과 결제 방법을 알려주세요.'], ['wqr', '회사설정/QR 및 2차 인증', WE_T2, 'QR 2차 인증 설정 방법을 알려주세요.'], ['wsa', 'Smart A 10', WE_T3, 'Smart A 10은 어디서 실행하나요?']];
+const WE_SUG = [['w2fa', '2차 인증은 꼭 등록해야 하나요?'], ['wco', '회사인증 방법 알려주세요.'], ['wjoin', '결제 수단은 어디서 바꾸나요?'], ['djbank', 'DJ Bank는 어디서 실행하나요?']];
+const WE_SRC: Src = { name: 'WEHAGO 이용가이드', url: '#we-guide' };
+const WE_TITLE: Record<string, string> = { w2fa: '2차 인증 문의', wqr: 'QR 2차 인증 문의', wphone: '2차 인증 기기 문의', wip: '접속 허용 위치 문의', wco: '회사인증 문의', wintro: '도입 문의', wjoin: '회원가입 · 결제 문의', wsa: 'Smart A 10 문의', djbank: 'DJ Bank 문의' };
+function weAnswer(k: string): Ans | null {
+  const P = (t: string) => '<p>' + bold(t) + CI + '</p>';
+  const L = (xs: string[]) => '<ul>' + xs.map((x) => '<li>' + bold(x) + '</li>').join('') + '</ul>';
+  if (k === 'w2fa') return { html: P('2차 인증은 회사 보안 정책에 따라 **회사관리자가 의무 적용**을 설정할 수 있어요.') + L(['의무 적용된 회사는 로그인할 때 2차 인증 수단을 **꼭 등록**해야 해요.', '적용 여부는 **회사설정 › 보안설정**에서 확인할 수 있어요.']), src: WE_SRC };
+  if (k === 'wqr') return { html: P('QR 2차 인증은 **회사관리자가 정한 주기**에 따라 요청돼요.') + L(['신뢰할 수 있는 기기로 등록하면 정해진 기간 동안 다시 묻지 않아요.', '생략 여부는 회사 보안 정책에 따라 달라요.']), src: WE_SRC };
+  if (k === 'wphone') return { html: P('2차 인증 기기는 **여러 대 등록**할 수 있어요.') + L(['**내 정보 › 보안 › 2차 인증 기기**에서 추가하거나 삭제해요.', '분실한 기기는 바로 삭제해 주세요.']), src: WE_SRC };
+  if (k === 'wip') return { html: P('회사관리자가 **접속 허용 위치(IP)**를 등록하면, 그 위치에서는 2차 인증을 생략하도록 설정할 수 있어요.') + L(['설정은 **회사설정 › 보안설정 › 접속 허용 위치**에서 해요.']), src: WE_SRC };
+  if (k === 'wco') return { html: P('회사인증은 **회사설정 › 회사정보관리**에서 진행해요.') + L(['사업자등록번호를 입력하고 인증 방법을 선택해요.', '인증이 끝나면 ERP · DJ Bank 등 회사 서비스를 이용할 수 있어요.']), src: WE_SRC };
+  if (k === 'wintro') return { html: P('WEHAGO 도입 상담은 **고객센터 › 도입문의**에서 신청할 수 있어요.') + L(['담당자가 회사 규모와 필요한 서비스에 맞춰 안내해 드려요.']), src: WE_SRC };
+  if (k === 'wjoin') return { html: P('회원가입과 결제는 **회사설정 › 결제관리**에서 확인할 수 있어요.') + L(['결제 수단 변경, 이용 내역, 환불 신청을 한곳에서 할 수 있어요.']), src: WE_SRC };
+  if (k === 'wsa') return { html: P('**Smart A 10**은 WEHAGO 메인의 **ERP** 묶음에서 실행해요.') + L(['회계관리 · 급여관리 등 ERP 서비스와 연결돼 있어요.']), src: WE_SRC };
+  if (k === 'djbank') return { html: P('**DJ Bank**는 WEHAGO 메인의 **ERP** 묶음에서 실행해요.') + L(['계좌관리, 자금조달 · 투자, 정책자금 찾기 등 은행 업무를 WEHAGO 안에서 처리해요.', '정책자금 공고를 열고 질문하면 **DJ Bank AI**가 그 공고 기준으로 답해요.']), src: WE_SRC };
+  return null;
+}
 
 const P_TITLE = '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고';
 const P_URL = 'https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118786';
@@ -113,6 +141,8 @@ const time = (d: Date) => { const h = d.getHours(), m = String(d.getMinutes()).p
 const day = (d: Date) => d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
 
 export type BotHost = {
+  /** 'we': WEHAGO AI WE봇 (홈 등) · 'dj': 제주은행 DJ Bank AI (공고 상세) */
+  mode: () => 'we' | 'dj';
   /** 공고 상세(K-뷰티론)에서 열렸는지 */
   ctx: () => boolean;
   consented: () => boolean;
@@ -130,6 +160,7 @@ export class WBot {
   busy: number | null = null;
   srcOpen: Record<number, boolean> = {};
   big = false;
+  lastMode: 'we' | 'dj' | '' = '';
   el: HTMLElement | null = null;
   host: BotHost;
 
@@ -154,20 +185,38 @@ export class WBot {
   ask(q: string, key: string | null) {
     if (this.busy) return;
     const ctx = this.host.ctx();
-    const it: It = key ? (key.charAt(0) === '!' ? { k: 'p', sub: key.slice(1) } : { k: key }) : intent(q, ctx);
+    let it: It = key ? (key.charAt(0) === '!' ? { k: 'p', sub: key.slice(1) } : { k: key }) : intent(q, ctx);
+    if (!key && this.host.mode() === 'we') {
+      if (/2차|인증|QR|qr/.test(q)) it = { k: /회사/.test(q) ? 'wco' : /위치|IP|ip/.test(q) ? 'wip' : /휴대폰|기기|2대/.test(q) ? 'wphone' : /QR|qr|매번|생략/.test(q) ? 'wqr' : 'w2fa' };
+      else if (/도입|상담/.test(q)) it = { k: 'wintro' };
+      else if (/가입|결제|환불/.test(q)) it = { k: 'wjoin' };
+      else if (/Smart|스마트/.test(q)) it = { k: 'wsa' };
+      else if (/DJ ?Bank|디제이|제주은행/.test(q) && !/공고|정책자금|보조금/.test(q)) it = { k: 'djbank' };
+    }
     this.tab = 'talk';
     this.msgs.push({ q, at: new Date(), it, ctx, a: null });
     const idx = this.msgs.length - 1;
     this.busy = window.setTimeout(() => {
       this.busy = null;
       const m = this.msgs[idx];
-      if (m) { m.a = answer(m.it, m.ctx, this.host.consented()); m.aAt = new Date(); }
+      if (m) { m.a = weAnswer(m.it.k) ?? answer(m.it, m.ctx, this.host.consented()); m.aAt = new Date(); }
       this.render();
     }, 1500);
     this.render();
   }
 
+  weHomeHtml() {
+    const ann = this.annOpen ? '<ul>' + WE_ANN.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '';
+    const a = this.ann % WE_ANN.length;
+    return '<div class="wb-body wb-home"><div class="wb-ann"><button type="button" class="h" data-b="ann" aria-expanded="' + this.annOpen + '"><span class="ico">' + IC.mega + '</span><span class="t">' + esc(WE_ANN[a]) + '</span><span class="n"><b>' + (a + 1) + '</b>/' + WE_ANN.length + '</span>' + (this.annOpen ? IC.up : IC.down) + '</button>' + ann + '</div>' +
+      '<div class="wb-hero we"><h2>안녕하세요.</h2><p>편리하고 빠른 AI WE봇입니다.<br>궁금하신 내용을 알려주시면<br>친절하게 안내해드릴게요.</p><img class="wechar" src="' + WE_CHAR + '" alt=""></div>' +
+      '<div class="wb-in"><form id="wbHomeForm"><input id="wbHomeIn" type="text" autocomplete="off" placeholder="업무 중 궁금한 내용을 편하게 입력해 주세요." aria-label="챗봇 질문 입력"><button type="submit" class="wb-send" aria-label="보내기">' + IC.send + '</button></form></div>' +
+      '<div class="wb-sec"><h3>' + IC.rec + '최근 자주 묻는 질문 TOP 5</h3><ol class="wb-top">' + WE_TOP.map((x, i) => '<li><button type="button" data-b="ask" data-k="' + x[0] + '" data-q="' + esc(x[1]) + '"><span class="k">' + (i + 1) + '</span><span>' + esc(x[1]) + '</span></button></li>').join('') + '</ol></div>' +
+      '<div class="wb-sec"><h3>' + IC.doc + '이런 주제가 궁금하신가요?</h3><div class="wb-topics we">' + WE_TOPICS.map((x) => '<button type="button" data-b="ask" data-k="' + x[0] + '" data-q="' + esc(x[3]) + '"><span class="ti"><img src="' + x[2] + '" alt=""></span><span class="tl">' + esc(x[1]) + '</span></button>').join('') + '</div></div></div>';
+  }
+
   homeHtml() {
+    if (this.host.mode() === 'we') return this.weHomeHtml();
     const ctx = this.host.ctx();
     const ann = this.annOpen ? '<ul>' + ANN.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '';
     const hero = ctx ? '궁금하신 내용을 내 기업 상황에 맞게<br>알려드릴게요.' : '편리하고 빠른 DJ Bank AI입니다.<br>궁금하신 내용을 알려주시면<br>친절하게 안내해드릴게요.';
@@ -182,23 +231,25 @@ export class WBot {
 
   talkHtml() {
     const ctx = this.host.ctx();
-    const sug = ctx ? CTX_Q.map((x) => ['!' + x[0], x[1]]) : SUG;
+    const we = this.host.mode() === 'we';
+    const sug = we ? WE_SUG : ctx ? CTX_Q.map((x) => ['!' + x[0], x[1]]) : SUG;
+    const face = (cls: string) => (we ? '<img class="' + cls + ' weav" src="' + WE_CHAR + '" alt="">' : WB_FACE(cls));
     const off = !!this.busy;
     const ta = '<div class="wb-ta' + (off ? ' off' : '') + '"><form id="wbTalkForm"><textarea id="wbTalkIn" rows="2" placeholder="' + (off ? '잠시만 기다려 주세요. 곧 이어서 안내해 드릴게요.' : '업무 중 궁금한 내용을 편하게 입력해 주세요.') + '" aria-label="챗봇 질문 입력"' + (off ? ' disabled' : '') + '></textarea><div class="tools"><button type="button" class="att" aria-label="파일 첨부" disabled>' + IC.plus + '</button><button type="button" class="att" aria-label="사진 첨부" disabled>' + IC.cam + '</button><button type="submit" class="wb-send" aria-label="보내기"' + (off ? ' disabled' : '') + '>' + IC.send + '</button></div></form></div>';
     if (!this.msgs.length) {
       return '<div class="wb-hd"><button type="button" class="back" data-b="tab" data-v="home" aria-label="홈으로">' + IC.back + '</button><strong>새로운 상담</strong><span class="cv">' + IC.down + '</span></div>' +
-        '<div class="wb-body"><div class="wb-intro">' + WB_FACE('art') + '<strong>안내</strong><p>안녕하세요! DJ Bank AI입니다.</p><p style="margin-top:14px">궁금하신 내용을 알려주시면 친절하게 안내해드릴게요.</p></div>' +
+        '<div class="wb-body"><div class="wb-intro">' + face('art') + '<strong>안내</strong><p>안녕하세요! ' + (we ? 'AI WE봇' : 'DJ Bank AI') + '입니다.</p><p style="margin-top:14px">궁금하신 내용을 알려주시면 친절하게 안내해드릴게요.</p></div>' +
         '<div class="wb-sec"><h3>' + IC.doc + '이런 내용을 찾고 계신가요?</h3><div class="wb-sug">' + sug.map((x) => '<button type="button" data-b="ask" data-k="' + x[0] + '" data-q="' + esc(x[1]) + '">' + IC.spark + '<span>' + esc(x[1]) + '</span></button>').join('') + '</div></div>' +
         '<div class="wb-sec" style="margin-bottom:0"><h3>' + IC.info + '다른 도움이 필요하신가요?</h3></div></div>' + ta;
     }
     const last = this.msgs[this.msgs.length - 1];
-    const title = last.a || !off ? TITLE[last.it.k] || TITLE.none : '새로운 상담';
+    const title = last.a || !off ? WE_TITLE[last.it.k] || TITLE[last.it.k] || TITLE.none : '새로운 상담';
     let log = '<div class="wb-day">' + esc(day(this.msgs[0].at)) + '</div>';
     this.msgs.forEach((m, i) => {
-      log += '<div class="wb-me">' + esc(m.q) + '</div><div class="wb-tm r">' + time(m.at) + '</div>' + WB_FACE('wb-av');
+      log += '<div class="wb-me">' + esc(m.q) + '</div><div class="wb-tm r">' + time(m.at) + '</div>' + face('wb-av');
       if (m.a) {
-        log += '<div class="wb-ans"><div class="svc">※ 문의주신 서비스: DJ Bank</div>' + m.a.html + '<p>궁금하신 점이 해결되셨나요? 더 필요한 내용이 있으시면 아래에 이어서 문의를 남겨 주세요.</p></div>' +
-          (m.a.src ? '<button type="button" class="wb-src" data-b="src" data-v="' + i + '" aria-expanded="' + !!this.srcOpen[i] + '">출처 1</button>' + (this.srcOpen[i] ? '<div class="wb-srcl">1. ' + (m.a.src.ext ? '<a href="' + esc(m.a.src.url) + '" target="_blank" rel="noopener">' + esc(m.a.src.name) + '</a>' : '<a href="' + esc(m.a.src.url) + '">' + esc(m.a.src.name) + '</a>') + '</div>' : '') : '') +
+        log += '<div class="wb-ans"><div class="svc">※ 문의주신 서비스: ' + (WE_TITLE[m.it.k] && m.it.k !== 'djbank' ? 'WEHAGO' : 'DJ Bank') + '</div>' + m.a.html + '<p>궁금하신 점이 해결되셨나요? 더 필요한 내용이 있으시면 아래에 이어서 문의를 남겨 주세요.</p></div>' +
+          (m.a.src ? '<button type="button" class="wb-src" data-b="src" data-v="' + i + '" aria-expanded="' + !!this.srcOpen[i] + '">출처 1</button>' + (this.srcOpen[i] ? '<div class="wb-srcl">1. ' + (m.a.src.ext ? '<a href="' + esc(m.a.src.url) + '" target="_blank" rel="noopener">' + esc(m.a.src.name) + '</a>' : m.a.src === WE_SRC ? esc(m.a.src.name) : '<a href="' + esc(m.a.src.url) + '">' + esc(m.a.src.name) + '</a>') + '</div>' : '') : '') +
           '<div class="wb-tm" style="margin:4px 0 14px">' + time(m.aAt!) + '</div>';
       } else if (m.stopped) {
         log += '<div class="wb-tm" style="margin:0 0 14px">' + time(m.at) + '</div>';
@@ -219,10 +270,15 @@ export class WBot {
   render() {
     const box = this.el;
     if (!box) return;
+    const md = this.host.mode();
+    if (md !== this.lastMode) {
+      if (this.lastMode) { if (this.busy) { clearTimeout(this.busy); this.busy = null; } this.msgs = []; this.srcOpen = {}; this.tab = 'home'; this.ann = 0; this.annOpen = false; }
+      this.lastMode = md;
+    }
     if (!this.open) { box.innerHTML = ''; return; }
     const keep = { h: this.$('#wbHomeIn')?.value ?? '', t: this.$('#wbTalkIn')?.value ?? '', f: (document.activeElement as HTMLElement | null)?.id };
     const body = this.tab === 'talk' ? this.talkHtml() : this.tab === 'set' ? this.setHtml() : this.homeHtml();
-    box.innerHTML = '<div class="wb' + (this.big ? ' lg' : '') + '" role="dialog" aria-label="DJ Bank AI 챗봇"><button type="button" class="wb-x" data-b="close" aria-label="챗봇 닫기">' + IC.x + '</button>' + body +
+    box.innerHTML = '<div class="wb' + (this.big ? ' lg' : '') + '" role="dialog" aria-label="' + (this.host.mode() === 'we' ? 'AI WE봇' : 'DJ Bank AI 챗봇') + '"><button type="button" class="wb-x" data-b="close" aria-label="챗봇 닫기">' + IC.x + '</button>' + body +
       (this.tab === 'talk' ? '' : '<nav class="wb-nav" aria-label="챗봇 메뉴">' + ([['home', '홈', IC.home], ['talk', '상담', IC.talk], ['set', '설정', IC.gear]] as const).map((x) => '<button type="button" data-b="tab" data-v="' + x[0] + '" class="' + (this.tab === x[0] ? 'on' : '') + '">' + x[2] + x[1] + '</button>').join('') + '</nav>') + '</div>';
     const hi = this.$('#wbHomeIn'); if (hi) hi.value = keep.h;
     const ti = this.$('#wbTalkIn'); if (ti && !this.busy) ti.value = keep.t;
