@@ -57,15 +57,27 @@ function Mark({ box, on, color, round }: { box: Box; on: boolean; color: string;
 
 /** 피그마 프레임 폭(1440 또는 1280)을 브라우저 폭에 맞춰 통째로 확대·축소 */
 // 1440 프레임을 화면 폭에 꽉 채우면 노트북에서 확대된 느낌이라, 실제 서비스처럼 조금 작게(최대 0.9배) 그리고 남는 폭은 오른쪽 여백으로 둔다
-const fitScale = (w: number) => Math.min(window.innerWidth / (w * 7 / 6), 0.9);
+// 브라우저를 확대(⌘ +)해도 머리말 · 왼쪽 메뉴는 화면에서 같은 크기로 남도록, 확대 중에는 창 폭 기준 배율을 확대 배율로 나눠 쓴다
+const fitScale = (w: number) => {
+  const z = zoomOf();
+  return z === 1 ? Math.min(window.innerWidth / (w * 7 / 6), 0.9) : Math.min(window.outerWidth / (w * 7 / 6), 0.9) / z;
+};
 /** 브라우저 확대 배율. 창 폭(outerWidth)은 확대해도 그대로라 안쪽 폭과 견주면 알 수 있다. 알려진 확대 단계에 가까울 때만 쓴다 */
 const ZSTEPS = [1.1, 1.15, 1.2, 1.25, 1.33, 1.5, 1.7, 1.75, 2, 2.4, 2.5, 3];
-const zoomOf = () => {
+/** 확대가 아닐 때의 화소 배율(레티나 2 등). 창 옆에 패널이 붙어 폭만 다른 경우를 확대로 잘못 보지 않게 견줘 본다 */
+const DPR0 = /Mac/i.test(navigator.platform || '') ? [1, 2, 3] : [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+/** 사파리는 확대해도 화소 배율이 그대로라 이 방법으로 견줄 수 없다 */
+const DPR_FIXED = /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent || '');
+function zoomOf() {
   const r = window.outerWidth / Math.max(1, window.innerWidth);
   let best = 1;
   ZSTEPS.forEach((v) => { if (Math.abs(r / v - 1) < 0.02 && Math.abs(r / v - 1) < Math.abs(r / best - 1)) best = v; });
+  if (best !== 1 && !DPR_FIXED) {
+    const base = (window.devicePixelRatio || 1) / best;
+    if (!DPR0.some((b) => Math.abs(base / b - 1) < 0.04)) return 1;
+  }
   return best;
-};
+}
 function useZoom() {
   const [z, setZ] = useState(zoomOf);
   useEffect(() => {
@@ -635,7 +647,7 @@ export default function DjScreen() {
         {TOP_HOT.map((h, i) => h[0] < 900 && <Spot key={`l${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />)}
       </div>
       {/* 왼쪽 메뉴 (모든 화면 공통, 왼쪽에 고정) */}
-      <div style={{ position: 'fixed', left: 0, top: CY * scale, bottom: 0, width: CX * scale, zIndex: 49, overflowY: 'auto', overflowX: 'hidden', background: `linear-gradient(to right, ${RAIL} 0 ${58 * scale}px, #fff ${58 * scale}px)`, borderRight: '1px solid #ededf2', boxSizing: 'border-box' }}>
+      <div style={{ position: 'fixed', left: 0, top: Math.round(CY * scale * (window.devicePixelRatio || 1)) / (window.devicePixelRatio || 1), bottom: 0, width: CX * scale, zIndex: 49, overflowY: 'auto', overflowX: 'hidden', background: `linear-gradient(to right, ${RAIL} 0 ${58 * scale}px, #fff ${58 * scale}px)`, borderRight: '1px solid #ededf2', boxSizing: 'border-box' }}>
         <div style={{ position: 'relative', width: CX * scale, height: sideH }}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: CX, height: SIDE_H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
             <img src={SIDE_IMG[side]} alt="DJ Bank 메뉴" draggable={false} style={{ display: 'block', width: CX, height: SIDE_H }} />
