@@ -11,6 +11,18 @@ const X1 = 1357;
 const CX = 322;
 const CY = 122;
 
+/** 위쪽 묶음 칩: 사업별로 골라 본다. x · w는 그림 속 칩 자리, rows는 그 사업의 거래 줄, 금액 단위는 만 원 */
+type Group = { k: string; label: string; x: number; w: number; dot: string; rows: number[]; inn: number; out: number; outN: number; innSub: string; leftSub: string };
+const GROUPS: Group[] = [
+  { k: 'all', label: '전체', x: 381, w: 52.5, dot: '', rows: [0, 1, 2, 3, 4, 5, 6, 7, 8], inn: 7100, out: 4644, outN: 6, innSub: '', leftSub: '' },
+  { k: 'kb', label: 'K-뷰티론 1회차', x: 441, w: 126, dot: '#345aef', rows: [0, 1, 2], inn: 7000, out: 4380, outN: 2, innSub: 'K-뷰티론 1회차 대출금 1건', leftSub: '1~2월 OEM 대금에 쓸 예정' },
+  { k: 'ex', label: '수출물류 네트워크', x: 575, w: 142, dot: '#924e05', rows: [7], inn: 0, out: 42, outN: 1, innSub: '지원금은 사후 정산으로 들어와요', leftSub: '증빙을 내면 정산돼요' },
+  { k: 'jq', label: 'JQ 인증', x: 725, w: 87, dot: '#138e57', rows: [3, 4], inn: 100, out: 65, outN: 1, innSub: 'JQ 인증 지원금 1건', leftSub: '인증 갱신 비용에 쓸 예정' },
+  { k: 'pp', label: '판판셀러', x: 820, w: 91, dot: '#664ee6', rows: [5], inn: 0, out: 33, outN: 1, innSub: '이용료 지원 사업이에요', leftSub: '입금된 지원금이 없어요' },
+  { k: 'jj', label: '제주 육성자금', x: 919, w: 118, dot: '#007e88', rows: [6], inn: 0, out: 124, outN: 1, innSub: '대출금은 2025년에 받았어요', leftSub: '이자만 나가고 있어요' },
+];
+const man = (v: number) => (v ? `${v.toLocaleString()}만 원` : '0원');
+
 type Pick = 'ok' | 'out';
 const load = (): Record<number, Pick> => {
   try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { return {}; }
@@ -19,8 +31,12 @@ const load = (): Record<number, Pick> => {
 export default function FundTx({ img, imgH, note, notice }: { img: string; imgH: number; note: (m: string) => void; notice: (k: string) => void }) {
   const [pick, setPick] = useState<Record<number, Pick>>(load);
   const [only, setOnly] = useState(false);
+  const [gk, setGk] = useState('all');
+  const g = GROUPS.find((x) => x.k === gk) || GROUPS[0];
+  const all = g.k === 'all';
   const left = PENDING.filter((i) => !pick[i]).length;
-  const rows = only ? PENDING.filter((i) => !pick[i]) : Array.from({ length: 9 }, (_, i) => i);
+  const gLeft = PENDING.filter((i) => g.rows.includes(i) && !pick[i]).length;
+  const rows = g.rows.filter((i) => !only || (PENDING.includes(i) && !pick[i]));
 
   const choose = (i: number, v: Pick) => {
     const next = { ...pick, [i]: v };
@@ -46,21 +62,54 @@ export default function FundTx({ img, imgH, note, notice }: { img: string; imgH:
       <div style={{ position: 'absolute', left: 611, top: 281, width: 43, height: 20, zIndex: 6, background: '#fff', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
         {left > 0 && <span style={{ marginLeft: 1.5, height: 17, padding: '0 5px', borderRadius: 4, background: '#fff3d6', color: '#8e4e18', fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>확인 {left}</span>}
       </div>
-      {/* 확인 필요 카드 숫자 */}
-      <div style={{ position: 'absolute', left: 1147, top: 503, width: 170, height: 54, zIndex: 6, background: '#fff', pointerEvents: 'none' }}>
-        <div style={{ fontSize: 24, fontWeight: 800, color: left ? '#9a5a12' : '#16a34a', lineHeight: '32px', letterSpacing: -0.5 }}>{left}건</div>
-        <div style={{ marginTop: 4, fontSize: 12.5, color: '#6b7280' }}>{left ? '꼬리표 추천을 확인해 주세요' : '모두 확인했어요'}</div>
+      {/* 사업 묶음 칩: 누르면 그 사업의 거래만 보여준다 */}
+      <div style={{ position: 'absolute', left: 376, top: 380, width: 670, height: 42, zIndex: 6, background: '#fff' }}>
+        {GROUPS.map((c) => {
+          const on = c.k === g.k;
+          return (
+            <div key={c.k} role="button" aria-pressed={on} onClick={() => { if (!on) { setGk(c.k); note(c.k === 'all' ? '모든 정책자금 거래를 보여드려요.' : `${c.label} 거래 ${c.rows.length}건만 모았어요.`); } }}
+              style={{ position: 'absolute', left: c.x - 376, top: 4, width: c.w, height: 34, boxSizing: 'border-box', borderRadius: 17, cursor: 'pointer', whiteSpace: 'nowrap',
+                background: on ? '#202329' : '#fff', border: on ? 0 : '1px solid #e0e3e2', color: on ? '#fff' : '#1c1d1d', fontSize: 13, fontWeight: on ? 700 : 500,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, transition: 'background .15s, color .15s' }}>
+              {c.dot && <span style={{ width: 6.5, height: 6.5, borderRadius: '50%', background: c.dot, flex: 'none' }} />}
+              {c.label}
+            </div>
+          );
+        })}
       </div>
+      {/* 사업을 고르면 요약 카드도 그 사업 숫자로 바뀐다 */}
+      {!all && [
+        { x: 398, v: man(g.inn), c: g.inn ? '#2e5ad5' : '#98a2b3', s: g.innSub },
+        { x: 651, v: man(g.out), c: '#1a1d1e', s: `꼬리표 붙은 출금 ${g.outN}건` },
+        { x: 904, v: g.inn ? man(g.inn - g.out) : '-', c: g.inn ? '#178957' : '#98a2b3', s: g.leftSub },
+      ].map((b) => (
+        <div key={b.x} style={{ position: 'absolute', left: b.x, top: 502, width: 216, height: 58, zIndex: 6, background: '#fff', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+          <div style={{ position: 'absolute', left: 1, top: 2, fontSize: 22, fontWeight: 700, lineHeight: '33px', color: b.c }}>{b.v}</div>
+          <div style={{ position: 'absolute', left: 1, top: 38, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f' }}>{b.s}</div>
+        </div>
+      ))}
+      {/* 확인 필요 카드 숫자 */}
+      <div style={{ position: 'absolute', left: 1157, top: 502, width: 190, height: 58, zIndex: 6, background: '#fff', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+        <div style={{ position: 'absolute', left: 1, top: 2, fontSize: 22, fontWeight: 700, lineHeight: '33px', color: gLeft ? '#924b07' : '#178957' }}>{gLeft}건</div>
+        <div style={{ position: 'absolute', left: 1, top: 38, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f' }}>{gLeft ? '꼬리표 추천을 확인해 주세요' : all ? '모두 확인했어요' : '확인할 거래가 없어요'}</div>
+      </div>
+      {/* 표 아래 건수 */}
+      {!all && (
+        <div style={{ position: 'absolute', left: 1040, top: 1126, width: 318, height: 22, zIndex: 6, background: '#fff', pointerEvents: 'none', textAlign: 'right', fontSize: 12, fontWeight: 500, lineHeight: '22px', color: '#3c5ba4', whiteSpace: 'nowrap' }}>
+          정책자금 관련 9건 중 {g.label} {g.rows.length}건
+        </div>
+      )}
       {/* 확인 필요만 */}
-      <div role="switch" aria-checked={only} onClick={() => setOnly((v) => !v)} style={{ position: 'absolute', left: 1212, top: 419, width: 166, height: 32, zIndex: 6, cursor: 'pointer' }}>
-        <div style={{ position: 'absolute', left: 124, top: 6, width: 37, height: 21, borderRadius: 11, background: only ? '#2f5bea' : '#d9dde3', transition: 'background .15s' }}>
-          <div style={{ position: 'absolute', top: 2, left: only ? 18 : 2, width: 17, height: 17, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'left .15s' }} />
+      <div role="switch" aria-checked={only} onClick={() => setOnly((v) => !v)} style={{ position: 'absolute', left: 1212, top: 419, width: 172, height: 32, zIndex: 6, cursor: 'pointer' }}>
+        <div style={{ position: 'absolute', left: 131, top: 5, width: 39, height: 24, background: '#fff' }} />
+        <div style={{ position: 'absolute', left: 133.5, top: 7, width: 35, height: 20, borderRadius: 10, background: only ? '#2f5bea' : '#d2d6db', transition: 'background .15s' }}>
+          <div style={{ position: 'absolute', top: 2, left: only ? 17 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'left .15s' }} />
         </div>
       </div>
       {/* 표 */}
       <div style={{ position: 'absolute', left: X0, top: ROW0, width: X1 - X0, height: RH * 9, zIndex: 6, background: '#fff' }}>
         {rows.length === 0 && (
-          <div style={{ height: RH * 2, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: 14 }}>확인이 필요한 거래가 없어요.</div>
+          <div style={{ height: RH * 2, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: 14 }}>{all ? '확인이 필요한 거래가 없어요.' : `${g.label}에는 확인이 필요한 거래가 없어요.`}</div>
         )}
         {rows.map((i, k) => {
           const p = pick[i];
@@ -89,7 +138,7 @@ export default function FundTx({ img, imgH, note, notice }: { img: string; imgH:
   );
 }
 
-/** 자금 비서(13) '2월 자금 공백에 맞는 정책자금': 이미 접수한 공고는 빼고 보여준다.
+/** 자금 비서(13) '2월 자금 공백에 맞는 정책자금': 이미 접수한 공고는 빼고 보여준다. 위쪽 '맞는 정책자금 N건 보기' 버튼의 N도 여기서 맞춘다.
  *  카드 3장(K-뷰티론 2회차 · 중진공 신시장진출 · 제주 육성자금(접수 완료)) 중 남는 카드만 왼쪽부터 다시 놓는다. */
 const REC_X = [404, 720, 1036];
 const REC_Y = 1443;
@@ -99,11 +148,15 @@ const REC_TO = ['12', '03', '09'];
 export function FundRec({ img, imgH, kbDone, go }: { img: string; imgH: number; kbDone: boolean; go: (c: string) => void }) {
   const cards = [kbDone ? -1 : 0, 1].filter((i) => i >= 0);
   return (
+    <>
+    {/* 위쪽 버튼 글자: 아래에 실제로 보이는 카드 수와 같게 */}
+    <div style={{ position: 'absolute', left: 1120, top: 486, width: 198, height: 24, zIndex: 6, background: '#2e5cea', pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>맞는 정책자금 {cards.length}건 보기</div>
     <div style={{ position: 'absolute', left: REC_X[0], top: REC_Y, width: REC_X[2] + REC_W - REC_X[0], height: REC_H, zIndex: 6, background: '#fff' }}>
       {cards.map((i, k) => (
         <div key={i} role="button" onClick={() => go(REC_TO[i])} style={{ position: 'absolute', left: REC_X[k] - REC_X[0], top: 0, width: REC_W, height: REC_H, cursor: 'pointer',
           backgroundImage: `url(${img})`, backgroundSize: `${1440 - CX}px ${imgH}px`, backgroundPosition: `${-(REC_X[i] - CX)}px ${-(REC_Y - CY)}px`, backgroundRepeat: 'no-repeat' }} />
       ))}
     </div>
+    </>
   );
 }

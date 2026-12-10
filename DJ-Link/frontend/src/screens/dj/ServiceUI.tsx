@@ -31,6 +31,9 @@ const btn = (primary: boolean) => ({
   border: primary ? 'none' : '1px solid #d7dbe2', background: primary ? '#2f5bea' : '#fff', color: primary ? '#fff' : '#333',
 });
 
+/** 본문 배율 (브라우저 확대 때 머리말 배율과 다를 수 있다). DjScreen이 채운다 */
+export const contentScale = { v: 0 };
+
 export function useServiceUI(scale = 1) {
   const nav = useNavigate();
   const [modal, setModal] = useState<Modal>(null);
@@ -60,7 +63,7 @@ export function useServiceUI(scale = 1) {
       setLoading(true);
       window.setTimeout(() => {
         setLoading(false);
-        if (dest) window.scrollTo({ top: Number(dest) * scale, behavior: 'smooth' });
+        if (dest) window.scrollTo({ top: Number(dest) * (contentScale.v || scale), behavior: 'smooth' });
       }, 550);
     }
   };

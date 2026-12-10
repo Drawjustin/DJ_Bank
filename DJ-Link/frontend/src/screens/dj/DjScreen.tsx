@@ -11,7 +11,7 @@ import S_STATUS from '../../assets/dj/chrome/side_status.webp';
 import S_FUND from '../../assets/dj/chrome/side_fund.webp';
 import S_INTEREST from '../../assets/dj/chrome/side_interest.webp';
 import { EXTRA, type Box } from './extras';
-import { useServiceUI, type UIKind } from './ServiceUI';
+import { contentScale, useServiceUI, type UIKind } from './ServiceUI';
 import GuideModal, { GUIDE_FIRST_SUPPORT } from './GuideModal';
 import { TOURS, TourLayer, type TourKind } from './Tour';
 import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
@@ -58,6 +58,24 @@ function Mark({ box, on, color, round }: { box: Box; on: boolean; color: string;
 /** 피그마 프레임 폭(1440 또는 1280)을 브라우저 폭에 맞춰 통째로 확대·축소 */
 // 1440 프레임을 화면 폭에 꽉 채우면 노트북에서 확대된 느낌이라, 실제 서비스처럼 조금 작게(최대 0.9배) 그리고 남는 폭은 오른쪽 여백으로 둔다
 const fitScale = (w: number) => Math.min(window.innerWidth / (w * 7 / 6), 0.9);
+/** 브라우저 확대 배율. 창 폭(outerWidth)은 확대해도 그대로라 안쪽 폭과 견주면 알 수 있다. 알려진 확대 단계에 가까울 때만 쓴다 */
+const ZSTEPS = [1.1, 1.15, 1.2, 1.25, 1.33, 1.5, 1.7, 1.75, 2, 2.4, 2.5, 3];
+const zoomOf = () => {
+  const r = window.outerWidth / Math.max(1, window.innerWidth);
+  let best = 1;
+  ZSTEPS.forEach((v) => { if (Math.abs(r / v - 1) < 0.02 && Math.abs(r / v - 1) < Math.abs(r / best - 1)) best = v; });
+  return best;
+};
+function useZoom() {
+  const [z, setZ] = useState(zoomOf);
+  useEffect(() => {
+    const on = () => setZ(zoomOf());
+    on();
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return z;
+}
 function useScale(w: number) {
   const [scale, setScale] = useState(() => fitScale(w));
   useEffect(() => {
@@ -143,6 +161,9 @@ export default function DjScreen() {
   const scale = useScale(1440);
   const scaleRef = useRef(scale);
   scaleRef.current = scale;
+  const zoom = useZoom();
+  /** 본문 배율 (확대 100%에서는 scale과 같다) */
+  const csRef = useRef(scale);
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   // 지금 보여주는 화면: 새 화면 그림이 다 그려질 준비가 되면 바꾼다
@@ -251,7 +272,7 @@ export default function DjScreen() {
       const d = e.data as { djl?: number; h?: number; scroll?: number; nav?: string };
       if (!d || d.djl !== 1 || e.origin !== window.location.origin) return;
       if (typeof d.h === 'number' && d.h > 400) setRefH((v) => (Math.abs(v - d.h!) > 2 ? d.h! : v));
-      if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, d.scroll - 130) * scaleRef.current, behavior: 'smooth' });
+      if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, (d.scroll - CY) * csRef.current - 8 * scaleRef.current), behavior: 'smooth' });
       if (typeof d.nav === 'string') {
         if (d.nav === '#guide') { setGuide(GUIDE_FIRST_SUPPORT); return; }
         const m = REF_NAV.find(([re]) => re.test(d.nav!));
@@ -382,7 +403,7 @@ export default function DjScreen() {
     if (type === 'APPLY') return go(kb2raw === 'review' ? '09-3' : kb2 === 'done' ? '09-2' : '12');
     if (type === 'NAVIGATE') go(dest);
     else if (type === 'URL') window.open(dest, '_blank', 'noopener');
-    else if (type === 'SCROLL') window.scrollTo({ top: Number(dest) * scale, behavior: 'smooth' });
+    else if (type === 'SCROLL') window.scrollTo({ top: Number(dest) * csRef.current, behavior: 'smooth' });
     else if (type === 'NOTE' || type === 'NOTICE' || type === 'DENY' || type === 'LOAD' || type === 'TOGGLE' || type === 'CONFIRM' || type === 'PROFILE') sui.run(type as UIKind, dest, `${def.code}:${i}`);
     else if (type === 'CHAT') { setBell(false); setChat((v) => { if (dest !== 'kakao' && v !== 'home') botSrc.current = 'hdr'; return dest === 'kakao' ? 'kakao' : v === 'home' ? null : 'home'; }); }
     else if (type === 'MAIN') nav('/main');
@@ -418,13 +439,22 @@ export default function DjScreen() {
   const DX = FW - 1440;
   /** 넓은 화면: 본문은 왼쪽 메뉴 오른쪽 빈자리 가운데에 둔다 (화면 px) */
   const OXC = (DX / 2) * scale;
+  // 브라우저를 확대하면 본문만 그만큼 키운다. 본문 내용 폭(zx0~zx1)이 왼쪽 메뉴 오른쪽 빈자리에 들어가는 데까지만 커진다
+  const [zx0, zx1] = def.code.startsWith('00') || def.code.startsWith('01') ? [CX, 1440] : [357, 1405];
+  const avail = window.innerWidth - CX * scale;
+  const cs = Math.max(scale, Math.min((window.innerWidth * zoom) / 1680, 0.9, avail / (zx1 - zx0)));
+  /** 본문 프레임의 왼쪽·위쪽 자리 (화면 px). 본문 그림은 빈자리 가운데, 위쪽은 머리말 바로 아래에 맞춘다 */
+  const ox = cs === scale ? OXC : CX * scale + (avail - (1440 - CX) * cs) / 2 - CX * cs;
+  const oy = CY * (scale - cs);
+  csRef.current = cs;
+  contentScale.v = cs;
   const side = sideOf(def.code);
   const sideH = SIDE_H * scale;
 
   return (
-    <div style={{ width: '100%', minHeight: '100vh', height: (H + (def.code.startsWith('01') ? 84 : 0)) * scale, overflow: 'hidden', background: '#fff' }}>
+    <div style={{ width: '100%', minHeight: '100vh', height: CY * scale + (H - CY + (def.code.startsWith('01') ? 84 : 0)) * cs, overflow: 'hidden', background: '#fff' }}>
       {/* 본문 (머리말 · 왼쪽 메뉴 자리를 비워 둔 프레임) */}
-      <div style={{ width: 1440, height: H, position: 'relative', marginLeft: OXC, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
+      <div style={{ width: 1440, height: H, position: 'relative', marginLeft: ox, marginTop: oy, transform: `scale(${cs})`, transformOrigin: '0 0' }}>
         <div style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: H, opacity: fade, transition: fade ? 'opacity .18s ease-out' : 'none' }}>
         {/* 05-0 ERP 불러오는 중: 그림 대신 실제 글자로 그려 화질이 깨지지 않게 (아래 머리글·푸터 위치는 그림과 같다) */}
         {def.code === '05-0' && (
@@ -562,7 +592,7 @@ export default function DjScreen() {
           );
         })()}
         {tour && readyCode === def.code && TOURS[tour.kind][tour.i].screen === def.code && (
-          <TourLayer kind={tour.kind} step={tour.i} scale={scale} ck={ck} frameH={H} onPrev={tourPrev} onNext={tourNext} onEnd={endTour} />
+          <TourLayer kind={tour.kind} step={tour.i} scale={cs} oy={oy} head={130 * scale} ck={ck} frameH={H} onPrev={tourPrev} onNext={tourNext} onEnd={endTour} />
         )}
         </div>
       </div>
@@ -644,7 +674,7 @@ export default function DjScreen() {
       )}
       {/* 정책자금 찾기: AI 맞춤 추천 바는 화면 아래에 늘 떠 있다 (참고 프로토타입 aidock) */}
       {def.code.startsWith('01') && (
-        <div style={{ position: 'fixed', left: OXC, bottom: 0, width: 1440, height: 0, transform: `scale(${scale})`, transformOrigin: '0 100%', zIndex: 45, pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', left: ox, bottom: 0, width: 1440, height: 0, transform: `scale(${cs})`, transformOrigin: '0 100%', zIndex: 45, pointerEvents: 'none' }}>
           <section className="djl-aidock" aria-label="AI 맞춤 추천" style={{ position: 'absolute', left: 381, bottom: 16, width: 1000, boxSizing: 'border-box', pointerEvents: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderRadius: 999, padding: '10px 10px 10px 26px', background: '#fff', border: '1px solid #e5e7eb', boxShadow: '0 8px 24px rgba(17,24,39,.12)' }}>
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: '#1f2329' }}><em style={{ fontStyle: 'normal', fontWeight: 700, color: '#2f5bea' }}>945개</em>의 정책자금 · 보조금 공고를 지금 확인해 보세요!</p>
             <a href="#/dj/04" onClick={(e) => { e.preventDefault(); go('04'); }} style={{ background: '#2f5bea', color: '#fff', borderRadius: 999, minHeight: 44, padding: '0 20px 0 8px', fontWeight: 700, fontSize: 14, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>

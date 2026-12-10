@@ -48,8 +48,9 @@ export const TOURS: Record<TourKind, TourStep[]> = {
 const CARD_W = 340;
 const PAD = 8, GAP = 14;
 
-export function TourLayer({ kind, step, scale, ck = 1, frameH, onPrev, onNext, onEnd }: {
-  kind: TourKind; step: number; scale: number; ck?: number; frameH: number;
+export function TourLayer({ kind, step, scale, oy = 0, head: headPx, ck = 1, frameH, onPrev, onNext, onEnd }: {
+  /** scale: 본문 배율 · oy: 본문 프레임 위쪽 자리(px) · head: 머리말에 가리는 높이(px) */
+  kind: TourKind; step: number; scale: number; oy?: number; head?: number; ck?: number; frameH: number;
   onPrev: () => void; onNext: () => void; onEnd: () => void;
 }) {
   const steps = TOURS[kind];
@@ -70,12 +71,12 @@ export function TourLayer({ kind, step, scale, ck = 1, frameH, onPrev, onNext, o
   useLayoutEffect(() => {
     if (s.fab) return;
     if (card.current && card.current.offsetHeight !== ch) return; // 카드 높이를 잰 뒤 한 번에 맞춘다
-    const vh = window.innerHeight, head = 130 * scale;
-    const t0 = Math.min(y - PAD, top) * scale, t1 = Math.max(y + h + PAD, top + ch) * scale;
-    const want = t1 - t0 < vh - head - 20 ? t0 - head - (vh - head - (t1 - t0)) / 2 : (y - PAD) * scale - head - 10;
+    const vh = window.innerHeight, head = headPx ?? 130 * scale;
+    const t0 = Math.min(y - PAD, top) * scale + oy, t1 = Math.max(y + h + PAD, top + ch) * scale + oy;
+    const want = t1 - t0 < vh - head - 20 ? t0 - head - (vh - head - (t1 - t0)) / 2 : top > y ? t1 - vh + 12 : (y - PAD) * scale + oy - head - 10;
     window.scrollTo({ top: Math.max(0, want), behavior: first.current ? 'auto' : 'smooth' });
     first.current = false;
-  }, [kind, step, scale, y, h, top, ch, s.fab]);
+  }, [kind, step, scale, oy, headPx, y, h, top, ch, s.fab]);
   const last = step === steps.length - 1;
   const btn = { height: 40, padding: '0 16px', border: 0, borderRadius: 12, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' } as const;
 

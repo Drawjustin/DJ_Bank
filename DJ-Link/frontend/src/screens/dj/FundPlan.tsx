@@ -5,8 +5,11 @@ import { createPortal } from 'react-dom';
  * 13 자금 비서 · 자금 예측: '회사 일정 추가'가 실제로 동작한다.
  * 일정을 넣으면 일정 목록, 6개월 자금 흐름 그래프, AI 핵심 요약(부족액 · D-day)을 바로 다시 계산해 그린다.
  * 넣은 일정이 없을 때는 아무것도 덮지 않는다 (원래 그림 그대로). 좌표는 1440 틀 기준, 금액 단위는 만 원.
+ * 'K-뷰티론 2회차 반영' 스위치를 끄면 그래프를 다시 그려 대출을 받았을 때의 점선을 뺀다.
  */
 const KEY = 'djlink.dj.plans';
+/** 'K-뷰티론 2회차 반영' 스위치: '0'이면 끔 (기본은 켬) */
+const LOAN_KEY = 'djlink.dj.loanOn';
 type Plan = { id: number; m: number; title: string; amt: number; dir: 'out' | 'in' };
 
 const MONTHS = ['2026.12', '2027.01', '2027.02', '2027.03', '2027.04', '2027.05'];
@@ -69,6 +72,11 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<{ m: number; title: string; amt: string; dir: 'out' | 'in' }>({ m: 3, title: '', amt: '', dir: 'out' });
   const [flash, setFlash] = useState<number | null>(null);
+  const [loanOn, setLoanOn] = useState(() => sessionStorage.getItem(LOAN_KEY) !== '0');
+  const toggleLoan = () => {
+    const v = !loanOn; setLoanOn(v); sessionStorage.setItem(LOAN_KEY, v ? '1' : '0');
+    note(v ? 'K-뷰티론 2회차 1억 3,200만 원을 받았을 때의 잔액을 함께 보여드려요.' : 'K-뷰티론 2회차를 빼고, 지금 자금만으로 예측한 잔액을 보여드려요.');
+  };
   const list = useRef<HTMLDivElement>(null);
   const save = (n: Plan[]) => { setPlans(n); sessionStorage.setItem(KEY, JSON.stringify(n)); };
 
@@ -106,7 +114,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
   const short = MIN - c.bal[c.low];
 
   // 그래프 눈금
-  const all = [...c.bal, ...c.loan, ...c.inn, ...c.out];
+  const all = [...c.bal, ...(loanOn ? c.loan : []), ...c.inn, ...c.out];
   const lo = Math.min(0, Math.floor(Math.min(...all) / 10000));
   const hi = Math.max(3, Math.ceil(Math.max(...all) / 10000));
   const OX = 381, OY = 688;
@@ -114,7 +122,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
   const step = hi - lo > 6 ? 2 : 1;
   const ticks: number[] = []; for (let t = lo; t <= hi; t += step) ticks.push(t);
   const px = (i: number) => CX[i] - OX;
-  const tipLeft = px(c.low) + 16 + 214 > 988 ? px(c.low) - 16 - 214 : px(c.low) + 16;
+  const tipLeft = px(c.low) + 16 + 204 > 988 ? px(c.low) - 16 - 204 : px(c.low) + 16;
   const tipTop = Math.max(34, Math.min(y(c.bal[c.low]) - 56, 190));
   const added = (i: number) => plans.filter((p) => p.m === i);
 
@@ -123,6 +131,17 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
       {/* 일정 추가 버튼 (그림 위 투명 누름 영역) */}
       <div role="button" aria-label="회사 일정 추가" onClick={() => setOpen(true)}
         style={{ position: 'absolute', left: 911, top: 1272, width: 446, height: 30, zIndex: 6, cursor: 'pointer', borderRadius: 8 }} />
+
+      {/* K-뷰티론 2회차 반영 스위치 */}
+      <div role="switch" aria-checked={loanOn} aria-label="K-뷰티론 2회차 반영" onClick={toggleLoan}
+        style={{ position: 'absolute', left: 1204, top: 622, width: 160, height: 32, zIndex: 7, cursor: 'pointer' }}>
+        <div style={{ position: 'absolute', left: 115, top: 4, width: 40, height: 24, background: '#fff' }} />
+        <div style={{ position: 'absolute', left: 117.5, top: 6, width: 35, height: 20, borderRadius: 10, background: loanOn ? '#6b4de7' : '#d9dde3', transition: 'background .15s' }}>
+          <div style={{ position: 'absolute', top: 2, left: loanOn ? 17 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'left .15s' }} />
+        </div>
+      </div>
+      {/* 스위치를 끄면 범례의 점선 항목도 흐리게 */}
+      {!loanOn && <div style={{ position: 'absolute', left: 702, top: 977, width: 148, height: 24, zIndex: 7, background: 'rgba(255,255,255,.68)', pointerEvents: 'none' }} />}
 
       {has && (
         <>
@@ -148,12 +167,17 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
             <span style={{ fontSize: 12, color: '#6a6c6d' }}>{c.first < 0 ? '6개월 안 공백 없음' : c.first === 0 ? '12월 중 예상' : `${MONTHS[c.first]}.01 예상`}</span>
           </div>
 
+        </>
+      )}
+
+      {(has || !loanOn) && (
+        <>
           {/* 앞으로 6개월 자금 흐름: 다시 그린 그래프 */}
           <svg width={988} height={284} viewBox="6 0 988 284" style={{ position: 'absolute', left: OX + 6, top: OY, zIndex: 6, background: '#fff', fontFamily: FONT }}>
             {short > 0 && <rect x={px(c.low) - 68.5} y={4} width={137} height={275} rx={8} fill="#ffefed" />}
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={72} x2={988} y1={y(t * 10000)} y2={y(t * 10000)} stroke={t === 0 ? '#d3d6dc' : '#eceef1'} strokeWidth={1} />
+                <line x1={72} x2={976} y1={y(t * 10000)} y2={y(t * 10000)} stroke={t === 0 ? '#d3d6dc' : '#eceef1'} strokeWidth={1} />
                 <text x={62} y={y(t * 10000) + 4} textAnchor="end" fontSize={11} fill="#6c6e6f">{t === 0 ? '0' : `${t}억`}</text>
               </g>
             ))}
@@ -166,9 +190,9 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
                 </g>
               );
             })}
-            <line x1={72} x2={988} y1={y(MIN)} y2={y(MIN)} stroke="#c9453a" strokeWidth={1.2} strokeDasharray="5 4" />
-            <polyline points={c.loan.map((v, i) => `${px(i)},${y(v)}`).join(' ')} fill="none" stroke="#6b4fd0" strokeWidth={2} strokeDasharray="6 5" />
-            {c.loan.map((v, i) => i > 0 && <circle key={i} cx={px(i)} cy={y(v)} r={3.2} fill="#6b4fd0" />)}
+            <line x1={72} x2={976} y1={y(MIN)} y2={y(MIN)} stroke="#c9453a" strokeWidth={1.2} strokeDasharray="5 4" />
+            {loanOn && <polyline points={c.loan.map((v, i) => `${px(i)},${y(v)}`).join(' ')} fill="none" stroke="#6b4fd0" strokeWidth={2} strokeDasharray="6 5" />}
+            {loanOn && c.loan.map((v, i) => i > 0 && <circle key={i} cx={px(i)} cy={y(v)} r={3.2} fill="#6b4fd0" />)}
             <polyline points={c.bal.map((v, i) => `${px(i)},${y(v)}`).join(' ')} fill="none" stroke="#3b5fd9" strokeWidth={2.5} strokeLinejoin="round" />
             {c.bal.map((v, i) => <circle key={i} cx={px(i)} cy={y(v)} r={4.3} fill="#fff" stroke={v < MIN ? '#c9453a' : '#3b5fd9'} strokeWidth={2} />)}
             {CX.map((_, i) => {
@@ -177,7 +201,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
               if (b) chips.push(b);
               if (a.length) chips.push([(a[0].title.length > 9 ? `${a[0].title.slice(0, 9)}…` : a[0].title) + (a.length > 1 ? ` 외 ${a.length - 1}` : ''), '#2f5bea', '#e8efff']);
               return chips.map((ch, k) => {
-                const w = Math.max(46, ch[0].length * 9.4 + 16);
+                const w = Math.max(46, [...ch[0]].reduce((a, ch1) => a + (ch1 === ' ' ? 2.8 : ch1 === '·' || ch1 === '…' ? 5 : ch1.charCodeAt(0) < 128 ? 6.6 : 10), 0) + 13);
                 return (
                   <g key={`${i}-${k}`}>
                     <rect x={px(i) - w / 2} y={7 + k * 23} width={w} height={21} rx={5} fill={ch[2]} />
@@ -190,12 +214,16 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
               <text key={t} x={px(i)} y={275} textAnchor="middle" fontSize={12} fontWeight={short > 0 && i === c.low ? 700 : 400} fill={short > 0 && i === c.low ? '#b6372b' : '#6b6d6f'}>{t}</text>
             ))}
             <g>
-              <rect x={tipLeft} y={tipTop} width={214} height={46} rx={8} fill="#303241" />
+              <rect x={tipLeft} y={tipTop} width={204} height={46} rx={8} fill="#303241" />
               <text x={tipLeft + 12} y={tipTop + 19} fontSize={12} fontWeight={700} fill="#fff">{MSHORT[c.low]} 예상 잔액 {won(c.bal[c.low])}</text>
               <text x={tipLeft + 12} y={tipTop + 36} fontSize={11} fill="#e3e5ea">{short > 0 ? `최소 운영자금 대비 ${won(short)} 부족` : `최소 운영자금보다 ${won(-short)} 여유`}</text>
             </g>
           </svg>
+        </>
+      )}
 
+      {has && (
+        <>
           {/* 회사 일정 목록: 넣은 일정이 날짜순으로 끼어든다 */}
           <div ref={list} className="djl-plan-list" style={{ position: 'absolute', left: 905, top: 1111, width: 458, height: 153, zIndex: 6, background: '#fff', overflowY: 'auto', fontFamily: FONT }}>
             {rows.map((r, k) => (

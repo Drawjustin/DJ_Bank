@@ -98,8 +98,7 @@ export default function LaunchPopupV2({ onClose, onRecommend }: { onClose: () =>
           </div>
           <img src={cube} alt="" style={abs(334, 261, { width: 315, height: 213 })} />
           <div style={abs(0, 476, { width: 653, height: 46, background: '#254775' })}>
-            <div style={abs(0, 15, { width: 517, textAlign: 'right', fontSize: 10.5, color: '#fff', lineHeight: '16px' })}>DJ Bank는 (주)더존비즈온과 함께하는 (주)제주은행의 디지털 뱅킹 서비스입니다.</div>
-            <div role="button" onClick={() => { setSkip(true); window.setTimeout(onClose, 180); }} style={abs(536, 15, { fontSize: 10.5, color: '#fff', lineHeight: '16px', cursor: 'pointer', whiteSpace: 'nowrap' })}><Box on={skip} />오늘 하루 보지 않기</div>
+            <div style={abs(0, 15, { width: 629, textAlign: 'right', fontSize: 10.5, color: '#fff', lineHeight: '16px' })}>DJ Bank는 (주)더존비즈온과 함께하는 (주)제주은행의 디지털 뱅킹 서비스입니다.</div>
           </div>
         </div>}
 
