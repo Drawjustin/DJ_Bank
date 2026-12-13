@@ -93,7 +93,7 @@ export function TourLayer({ kind, step, scale, oy = 0, head: headPx, ck = 1, fra
   );
   // 챗봇 아이콘은 화면에 고정돼 있어서, 이 단계만 화면 기준으로 그린다
   if (s.fab) {
-    const r = 28 * ck, d = 60 * ck;
+    const r = 28 * ck, d = 76 * ck;
     return createPortal(
       <>
         <div style={{ position: 'fixed', right: r - PAD, bottom: r - PAD, width: d + PAD * 2, height: d + PAD * 2, zIndex: 57, borderRadius: '50%', pointerEvents: 'none', boxShadow: '0 0 0 4px #4a86f0, 0 0 0 9999px rgba(31,36,48,.55)' }} />
