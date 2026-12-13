@@ -1,7 +1,12 @@
 import { useState } from 'react';
+import TextLayer, { type TextItem } from './TextLayer';
+import recText from './text/s13.json';
+import rowText from './text/s13_1.json';
 
 /** 자금 비서 · 정책자금 거래내역(13-1): 확인 필요 거래의 [확인]/[제외] 고르기와 '확인 필요만' 거르기.
- *  표의 각 줄은 화면 이미지에서 그대로 잘라 쓰고, 상태 칸 · 숫자만 코드로 그린다. (좌표는 1440 틀 기준) */
+ *  표의 각 줄은 바탕만 화면 이미지에서 잘라 쓰고, 글자는 줄마다 실제 글자(TextLayer, text/s13_1.json의 g: row0~8)로 그린다. (좌표는 1440 틀 기준) */
+/** 글자를 드래그해 고르는 중이면 줄 · 카드를 누른 것으로 치지 않는다 */
+const picking = () => !!window.getSelection()?.toString();
 const KEY = 'djlink.dj.tx';
 const PENDING = [2, 7, 8]; // 제주패키징 · 글로벌특송 · 오피스몰
 const ROW0 = 710;
@@ -115,11 +120,12 @@ export default function FundTx({ img, imgH, note, notice }: { img: string; imgH:
           const p = pick[i];
           const need = PENDING.includes(i);
           return (
-            <div key={i} onClick={() => notice('tx')} style={{ position: 'absolute', left: 0, top: RH * k, width: X1 - X0, height: RH, cursor: 'pointer',
+            <div key={i} onClick={() => { if (!picking()) notice('tx'); }} style={{ position: 'absolute', left: 0, top: RH * k, width: X1 - X0, height: RH, cursor: 'pointer',
               backgroundImage: `url(${img})`, backgroundSize: `${1440 - CX}px ${imgH}px`, backgroundPosition: `${-(X0 - CX)}px ${-(ROW0 + RH * i - CY)}px`, backgroundRepeat: 'no-repeat' }}>
-              {need && p === 'out' && <div style={{ position: 'absolute', left: 0, top: 0, width: 860, height: RH - 2, background: 'rgba(255,255,255,.55)' }} />}
+              <TextLayer items={rowText as TextItem[]} g={`row${i}`} dx={-X0} dy={-(ROW0 + RH * i)} />
+              {need && p === 'out' && <div style={{ position: 'absolute', left: 0, top: 0, width: 860, height: RH - 2, zIndex: 5, background: 'rgba(255,255,255,.55)' }} />}
               {need && (
-                <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', left: 1270 - X0, top: 0, width: X1 - 1270, height: RH - 2, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, cursor: 'default' }}>
+                <div onClick={(e) => e.stopPropagation()} style={{ position: 'absolute', left: 1270 - X0, top: 0, width: X1 - 1270, height: RH - 2, zIndex: 5, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, cursor: 'default' }}>
                   {!p ? (
                     <>
                       <div role="button" style={btn(true)} onClick={() => choose(i, 'ok')}>확인</div>
@@ -139,7 +145,8 @@ export default function FundTx({ img, imgH, note, notice }: { img: string; imgH:
 }
 
 /** 자금 비서(13) '2월 자금 공백에 맞는 정책자금': 이미 접수한 공고는 빼고 보여준다. 위쪽 '맞는 정책자금 N건 보기' 버튼의 N도 여기서 맞춘다.
- *  카드 3장(K-뷰티론 2회차 · 중진공 신시장진출 · 제주 육성자금(접수 완료)) 중 남는 카드만 왼쪽부터 다시 놓는다. */
+ *  카드 3장(K-뷰티론 2회차 · 중진공 신시장진출 · 제주 육성자금(접수 완료)) 중 남는 카드만 왼쪽부터 다시 놓는다.
+ *  카드 바탕은 화면 이미지에서 잘라 쓰고, 글자는 실제 글자(text/s13.json의 g: rec0~2)로 그린다. */
 const REC_X = [404, 720, 1036];
 const REC_Y = 1443;
 const REC_W = 308;
@@ -153,8 +160,10 @@ export function FundRec({ img, imgH, kbDone, go }: { img: string; imgH: number; 
     <div style={{ position: 'absolute', left: 1120, top: 486, width: 198, height: 24, zIndex: 6, background: '#2e5cea', pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>맞는 정책자금 {cards.length}건 보기</div>
     <div style={{ position: 'absolute', left: REC_X[0], top: REC_Y, width: REC_X[2] + REC_W - REC_X[0], height: REC_H, zIndex: 6, background: '#fff' }}>
       {cards.map((i, k) => (
-        <div key={i} role="button" onClick={() => go(REC_TO[i])} style={{ position: 'absolute', left: REC_X[k] - REC_X[0], top: 0, width: REC_W, height: REC_H, cursor: 'pointer',
-          backgroundImage: `url(${img})`, backgroundSize: `${1440 - CX}px ${imgH}px`, backgroundPosition: `${-(REC_X[i] - CX)}px ${-(REC_Y - CY)}px`, backgroundRepeat: 'no-repeat' }} />
+        <div key={i} role="button" onClick={() => { if (!picking()) go(REC_TO[i]); }} style={{ position: 'absolute', left: REC_X[k] - REC_X[0], top: 0, width: REC_W, height: REC_H, cursor: 'pointer',
+          backgroundImage: `url(${img})`, backgroundSize: `${1440 - CX}px ${imgH}px`, backgroundPosition: `${-(REC_X[i] - CX)}px ${-(REC_Y - CY)}px`, backgroundRepeat: 'no-repeat' }}>
+          <TextLayer items={recText as TextItem[]} g={`rec${i}`} dx={-REC_X[i]} dy={-REC_Y} />
+        </div>
       ))}
     </div>
     </>
