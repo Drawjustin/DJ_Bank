@@ -714,8 +714,8 @@ export default function DjScreen() {
       <div ref={botBox} style={{ position: 'fixed', right: 12, top: 72 * scale, width: 420, height: (window.innerHeight - 80 * scale) / ck, maxHeight: 760, transform: `scale(${ck})`, transformOrigin: 'top right', zIndex: 60, display: chat === 'home' ? 'block' : 'none' }} />
       {(def.code === '03' || def.code === '03-1') && chat !== 'home' && (!tour || TOURS[tour.kind][tour.i]?.fab) && (
         <div role="button" aria-label="DJ Bank AI 챗봇 열기" onClick={() => { botSrc.current = 'fab'; setBell(false); setChat('home'); }}
-          style={{ position: 'fixed', right: 28 * ck, bottom: 28 * ck, width: 76 * ck, height: 76 * ck, borderRadius: '50%', background: 'linear-gradient(140deg,#e9f0ff,#f1ebff)', border: '1px solid #dfe5f5', boxShadow: '0 8px 24px rgba(47,91,234,.28)', cursor: 'pointer', zIndex: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          dangerouslySetInnerHTML={{ __html: BOT_FACE('wbfab').replace('<svg', `<svg width="${62 * ck}" height="${62 * ck}"`) }} />
+          style={{ position: 'fixed', right: 28 * ck, bottom: 28 * ck, width: 96 * ck, height: 96 * ck, borderRadius: '50%', background: 'linear-gradient(140deg,#e9f0ff,#f1ebff)', border: '1px solid #dfe5f5', boxShadow: '0 8px 24px rgba(47,91,234,.28)', cursor: 'pointer', zIndex: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          dangerouslySetInnerHTML={{ __html: BOT_FACE('wbfab').replace('<svg', `<svg width="${78 * ck}" height="${78 * ck}"`) }} />
       )}
 
       {/* 07 조건 시뮬레이터: 카카오톡 알림 → 채팅창 */}
