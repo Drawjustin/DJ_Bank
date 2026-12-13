@@ -205,6 +205,10 @@ export default function DjScreen() {
   /** 정책자금 찾기를 이 공고 상세(#p-번호)로 바로 연다 (동의를 마치고 돌아올 때) */
   const [refStart, setRefStart] = useState('');
   const refHash = useRef('');
+  /** 끼워 넣은 정책자금 찾기에서 다른 공고의 상세를 보고 있는지 (오른쪽 아래 AI 아이콘을 띄운다) */
+  const [refDetail, setRefDetail] = useState(false);
+  const refDetailRef = useRef(false);
+  refDetailRef.current = refDetail;
   // 정책자금 찾기를 벗어나면 잊는다: 다음에 들어올 때는 목록부터
   useEffect(() => { if (!code.startsWith('01')) setRefStart(''); }, [code]);
   const [kbOn, setKbOn] = useState(kbSaved);
@@ -223,7 +227,7 @@ export default function DjScreen() {
   if (!bot.current) {
     bot.current = new WBot({
       ctx: () => botSrc.current === 'fab' && (shownRef.current === '03' || shownRef.current === '03-1'),
-      mode: () => (botSrc.current === 'fab' && (shownRef.current === '03' || shownRef.current === '03-1') ? 'dj' : 'we'),
+      mode: () => (botSrc.current === 'fab' && (shownRef.current === '03' || shownRef.current === '03-1' || (shownRef.current.startsWith('01') && refDetailRef.current)) ? 'dj' : 'we'),
       consented,
       link: (h) => {
         if (h === '#guide') { setChat(null); setGuide(GUIDE_FIRST_SUPPORT); return; }
@@ -293,7 +297,7 @@ export default function DjScreen() {
     const on = (e: MessageEvent) => {
       const d = e.data as { djl?: number; h?: number; scroll?: number; nav?: string; hash?: string };
       if (!d || d.djl !== 1 || e.origin !== window.location.origin) return;
-      if (typeof d.hash === 'string') refHash.current = d.hash;
+      if (typeof d.hash === 'string') { refHash.current = d.hash; setRefDetail(/^#p-[0-9]+$/.test(d.hash)); }
       if (typeof d.h === 'number' && d.h > 400) setRefH((v) => (Math.abs(v - d.h!) > 2 ? d.h! : v));
       if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, (d.scroll - CY) * csRef.current - 8 * scaleRef.current), behavior: 'smooth' });
       if (typeof d.nav === 'string') {
@@ -339,7 +343,9 @@ export default function DjScreen() {
   useEffect(() => {
     const def = byCode[code];
     if (!def) return;
+    if (code === '03' && consented()) { nav('/dj/03-1', { replace: true }); return; }
     let alive = true;
+    if (!code.startsWith('01')) setRefDetail(false);
     setMenu(false);
     setChat((v) => (v === 'home' ? v : null));
     setBell(false);
@@ -712,9 +718,9 @@ export default function DjScreen() {
       )}
       {/* DJ Bank AI 챗봇 (머리말 챗봇 버튼 · 공고 상세 오른쪽 아래 아이콘) */}
       <div ref={botBox} style={{ position: 'fixed', right: 12, top: 72 * scale, width: 420, height: (window.innerHeight - 80 * scale) / ck, maxHeight: 760, transform: `scale(${ck})`, transformOrigin: 'top right', zIndex: 60, display: chat === 'home' ? 'block' : 'none' }} />
-      {(def.code === '03' || def.code === '03-1') && chat !== 'home' && (!tour || TOURS[tour.kind][tour.i]?.fab) && (
-        <div role="button" aria-label="DJ Bank AI 챗봇 열기" onClick={() => { botSrc.current = 'fab'; setBell(false); setChat('home'); }}
-          style={{ position: 'fixed', right: 28 * ck, bottom: 28 * ck, width: 96 * ck, height: 96 * ck, borderRadius: '50%', background: 'linear-gradient(140deg,#e9f0ff,#f1ebff)', border: '1px solid #dfe5f5', boxShadow: '0 8px 24px rgba(47,91,234,.28)', cursor: 'pointer', zIndex: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      {(def.code === '03' || def.code === '03-1' || (def.code.startsWith('01') && refDetail)) && chat !== 'home' && (
+        <div role="button" aria-label="DJ Bank AI 챗봇 열기" onClick={() => { botSrc.current = 'fab'; if (tourRef.current) setTour(null); setBell(false); setChat('home'); }}
+          style={{ position: 'fixed', right: 28 * ck, bottom: (def.code.startsWith('01') ? 96 * cs : 0) + 28 * ck, width: 96 * ck, height: 96 * ck, borderRadius: '50%', background: 'linear-gradient(140deg,#e9f0ff,#f1ebff)', border: '1px solid #dfe5f5', boxShadow: '0 8px 24px rgba(47,91,234,.28)', cursor: 'pointer', zIndex: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           dangerouslySetInnerHTML={{ __html: BOT_FACE('wbfab').replace('<svg', `<svg width="${78 * ck}" height="${78 * ck}"`) }} />
       )}
 
@@ -726,7 +732,7 @@ export default function DjScreen() {
         ]} />
       )}
       {chat === 'kakao' && (
-        <KakaoChat k={ck} onClose={() => setChat(null)} onDetail={() => { window.open(`${window.location.pathname}#/dj/03`, '_blank'); }} />
+        <KakaoChat k={ck} onClose={() => setChat(null)} onDetail={() => { window.open(`${window.location.pathname}#/dj/${consented() ? '03-1' : '03'}`, '_blank'); }} />
       )}
 
       {resetAsk && (
