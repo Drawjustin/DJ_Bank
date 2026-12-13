@@ -1267,6 +1267,8 @@ function statusBadge(p) {
 }
 const TONE = { '작성중': 'bn', '접수 완료': 'bb', '심사중': 'bo', '선정': 'bg', '미선정': 'br' };
 const isSaved = (id) => S.saved.includes(id);
+/* DJ Link 앱의 서비스 이용 동의와 맞춘다: 앱에서 한 번 동의하면 어느 공고 상세에서든 다시 묻지 않고 AI 요약을 바로 보여준다 */
+(function () { try { const on = sessionStorage.getItem('djlink.dj.consent') === '1'; if (on && !consented()) { const c = { at: Date.now(), alert: false }; S.consent = { p: c, s: c }; store.set('consent', S.consent); } if (!on && consented()) { S.consent = {}; store.set('consent', S.consent); } } catch (e) { /* storage off */ } })();
 /* DJ Link 앱과 K-뷰티론 관심 공고 저장 상태를 맞춘다 (처음엔 저장 안 됨) */
 (function () { try { const kb = [...byId.keys()].find((id) => /118786$/.test(id)); if (!kb) return; const on = sessionStorage.getItem('djlink.dj.kbSave') === '1'; if (on && !S.saved.includes(kb)) S.saved.unshift(kb); if (!on && S.saved.includes(kb)) S.saved = S.saved.filter((x) => x !== kb); save(); } catch (e) { /* storage off */ } })();
 const appOf = (id) => S.apps.find((a) => a.id === id);

@@ -31,6 +31,8 @@ import S10_NOKB from '../../assets/dj/c/s10_nokb.webp';
 const CONSENT = 'djlink.dj.consent';
 const consented = () => sessionStorage.getItem(CONSENT) === '1';
 const FROM_DETAIL = 'djlink.dj.consentFrom03';
+/** 정책자금 찾기 안의 다른 공고 상세에서 동의하러 왔을 때, 돌아갈 공고 (#p-번호) */
+const FROM_REF = 'djlink.dj.consentFromRef';
 /** K-뷰티론 관심 공고 저장 (처음엔 저장 안 됨). 끼워 넣은 공고 목록(public/ref)도 같은 값을 본다 */
 const KBS = 'djlink.dj.kbSave';
 const kbSaved = () => sessionStorage.getItem(KBS) === '1';
@@ -200,6 +202,11 @@ export default function DjScreen() {
   const [readyCode, setReadyCode] = useState('');
   /** 끼워 넣은 정책자금 찾기의 높이 (프레임 기준, 0이면 아직 준비 전) */
   const [refH, setRefH] = useState(0);
+  /** 정책자금 찾기를 이 공고 상세(#p-번호)로 바로 연다 (동의를 마치고 돌아올 때) */
+  const [refStart, setRefStart] = useState('');
+  const refHash = useRef('');
+  // 정책자금 찾기를 벗어나면 잊는다: 다음에 들어올 때는 목록부터
+  useEffect(() => { if (!code.startsWith('01')) setRefStart(''); }, [code]);
   const [kbOn, setKbOn] = useState(kbSaved);
   /** 코드로 그린 신청 현황의 높이 */
   const [statusH, setStatusH] = useState(0);
@@ -244,6 +251,16 @@ export default function DjScreen() {
   const go = (c: string) => {
     if (c === '00-g') return setGuide(GUIDE_FIRST_SUPPORT);
     if (c === '00-a') { setChat((v) => (v === 'home' ? null : v)); return setBell(true); }
+    const backTo = sessionStorage.getItem(FROM_REF) || '';
+    sessionStorage.removeItem(FROM_REF);
+    if (refStart) setRefStart('');
+    if (c === '05-0' && shownRef.current === '04' && /^#p-[0-9]+$/.test(backTo)) {
+      sessionStorage.setItem(CONSENT, '1');
+      sui.run('NOTE', '서비스 이용 동의가 끝났어요. 우리 회사 기준 AI 추천 요약을 확인해 보세요.');
+      setRefStart(backTo);
+      nav('/dj/01');
+      return;
+    }
     // 공고 상세의 [AI 추천 요약]에서 동의하러 왔으면, 동의 후 그 공고의 AI 요약으로 돌아간다
     if (c === '04' && (shownRef.current === '03' || shownRef.current === '03-1')) sessionStorage.setItem(FROM_DETAIL, '1');
     else if (c !== '04' && c !== '05-0' && shownRef.current !== '04') sessionStorage.removeItem(FROM_DETAIL);
@@ -274,14 +291,16 @@ export default function DjScreen() {
   // 끼워 넣은 정책자금 찾기에서 오는 신호: 높이 · 스크롤 · 다른 화면으로 이동
   useEffect(() => {
     const on = (e: MessageEvent) => {
-      const d = e.data as { djl?: number; h?: number; scroll?: number; nav?: string };
+      const d = e.data as { djl?: number; h?: number; scroll?: number; nav?: string; hash?: string };
       if (!d || d.djl !== 1 || e.origin !== window.location.origin) return;
+      if (typeof d.hash === 'string') refHash.current = d.hash;
       if (typeof d.h === 'number' && d.h > 400) setRefH((v) => (Math.abs(v - d.h!) > 2 ? d.h! : v));
       if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, (d.scroll - CY) * csRef.current - 8 * scaleRef.current), behavior: 'smooth' });
       if (typeof d.nav === 'string') {
         if (d.nav === '#guide') { setGuide(GUIDE_FIRST_SUPPORT); return; }
         const m = REF_NAV.find(([re]) => re.test(d.nav!));
         if (m) goRef.current(m[1]);
+        if (m && m[1] === '04' && /^#p-[0-9]+$/.test(refHash.current)) sessionStorage.setItem(FROM_REF, refHash.current);
       }
     };
     window.addEventListener('message', on);
@@ -490,7 +509,7 @@ export default function DjScreen() {
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
-            <iframe key={def.code} title={def.title} src={def.code === '07' ? `${POLICY_SRC}#sim` : POLICY_SRC} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
+            <iframe key={def.code + refStart} title={def.title} src={def.code === '07' ? `${POLICY_SRC}#sim` : `${POLICY_SRC}${refStart}`} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
           </div>
         )}
         {/* K-뷰티론 관심 공고: 저장 안 된 모습 (그림의 '저장됨' 단추를 덮는다) */}
