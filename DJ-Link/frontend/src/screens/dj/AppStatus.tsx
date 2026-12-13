@@ -2,13 +2,14 @@
  * 09 신청 현황 (코드로 그린 화면)
  * 처음 들어오면 작성중 0 · 접수 완료 0 · 심사중 0 · 선정 완료 10.
  * K-뷰티론 2회차는 [신청 시작하기]를 누르면 작성중, 신청 준비에서 [접수를 마쳤어요]를 누르면 접수 완료로 바뀐다.
+ * 접수 뒤에는 카드의 버튼으로 심사중 · 선정 완료로 직접 바꾼다 (소관기관 결과를 받아 사용자가 표시하는 흐름).
  * 페르소나: (주)탐라코스랩 (가상 회사). 좌표는 프레임(1440) 기준, 본문 폭 1000.
  */
 import { createPortal } from 'react-dom';
 import { useLayoutEffect, useRef, useState } from 'react';
 import FOOT from '../../assets/dj/c/foot.webp';
 
-/** K-뷰티론 2회차 진행 상태 ('' 아직 없음 · draft 작성중 · done 접수 완료) */
+/** K-뷰티론 2회차 진행 상태 ('' 아직 없음 · draft 작성중 · done 접수 완료 · review 심사중 · won 선정 완료) */
 export const KB2 = 'djlink.dj.kb2';
 /** 목록에서 지운 공고 */
 const HIDE = 'djlink.dj.hide';
@@ -32,7 +33,7 @@ const WON: App[] = [
   { id: 'smart24', stage: 'won', kind: '보조금 지원 사업', tags: ['스마트 기술'], t: '2024년 스마트상점 기술보급사업 참여기업 모집 공고', org: '소상공인시장진흥공단', what: '스마트 기술 도입 500만 원', start: '2024.04.15', period: '2024.03.25 ~ 2024.05.31' },
   { id: 'op24', stage: 'won', kind: '정책자금', tags: ['융자'], t: '[제주] 2024년 중소기업육성자금(경영안정자금) 융자지원계획 공고', org: '제주특별자치도경제통상진흥원', what: '경영안정자금 8,000만 원 · 이차보전', start: '2024.03.11', period: '2024.01.02 ~ 2024.12.31' },
 ];
-const kb2 = (stage: Stage): App => ({ id: 'kb2', stage, kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (2회차)', org: '중소벤처기업진흥공단', what: '발주서당 1.5억 원 이내 · 남은 연 한도 2억 3,000만 원', start: '2026.12.08', period: '예산 소진시까지', to: '03-1' });
+const kb2 = (stage: Stage): App => ({ id: 'kb2', stage, kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (2회차)', org: '중소벤처기업진흥공단', what: stage === 'won' ? '1억 3,200만 원 선정 · OEM 발주서 기반 운전자금' : '발주서당 1.5억 원 이내 · 남은 연 한도 2억 3,000만 원', start: '2026.12.08', period: '예산 소진시까지', to: '03-1' });
 
 const STAGES: { k: Stage; label: string; code: string }[] = [
   { k: 'draft', label: '작성중', code: '09-1' }, { k: 'done', label: '접수 완료', code: '09-2' },
@@ -57,9 +58,10 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
   const [hide, setHide] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(HIDE) || '[]'); } catch { return []; } });
   const [page, setPage] = useState(1);
   const [ask, setAsk] = useState<App | null>(null);
+  const [, setTick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const st = sessionStorage.getItem(KB2);
-  const all = [...(st === 'draft' ? [kb2('draft')] : st === 'done' ? [kb2('done')] : st === 'review' ? [kb2('review')] : []), ...WON].filter((a) => !hide.includes(a.id));
+  const all = [...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => !hide.includes(a.id));
   const list = filter ? all.filter((a) => a.stage === filter) : all;
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(page, pages);
@@ -76,6 +78,14 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
     if (a.id === 'kb2') sessionStorage.removeItem(KB2);
     setAsk(null);
     note('신청 현황 목록에서 삭제했어요.');
+  };
+  /** K-뷰티론 2회차 상태를 버튼으로 바꾼다. 단계별로 걸러 보는 중이면 옮겨 간 단계로 따라간다 */
+  const move = (to: 'done' | 'review' | 'won', back = false) => {
+    sessionStorage.setItem(KB2, to);
+    setTick((t) => t + 1);
+    const label = to === 'done' ? '접수 완료' : to === 'review' ? '심사중' : '선정 완료';
+    note(back ? `상태를 ${label}로 되돌렸어요.` : to === 'won' ? '선정 완료로 바꿨어요. 선정 금액과 집행 일정은 자금 비서에서 이어서 챙길 수 있어요.' : '심사중으로 바꿨어요. 결과가 나오면 선정 완료로 바꿔 주세요.');
+    if (filter) go(STAGES.find((s) => s.k === to)!.code);
   };
   const pageBtn = (label: string, to: number, on = false, off = false) => (
     <button key={label} type="button" disabled={off} onClick={() => { setPage(to); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
@@ -95,7 +105,7 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 10 }}>
             <div>
               <h1 style={{ margin: 0, fontSize: 30, fontWeight: 700, letterSpacing: '-0.5px' }}>신청 현황</h1>
-              <p style={{ margin: '10px 0 0', fontSize: 15, color: '#4b5563' }}>정책자금과 보조금 지원 사업의 신청 진행 상황을 한눈에 확인하세요. 접수 이후 상태는 소관기관의 처리 결과에 따라 바뀌어요.</p>
+              <p style={{ margin: '10px 0 0', fontSize: 15, color: '#4b5563' }}>정책자금과 보조금 지원 사업의 신청 진행 상황을 한눈에 확인하세요. 접수 이후 상태는 결과에 맞춰 직접 바꿀 수 있어요.</p>
             </div>
             <button type="button" onClick={() => go('10')} style={{ ...outline, height: 50, padding: '0 22px', border: '1.5px solid #5b4bd8', borderRadius: 10, color: '#4b3cc9', fontSize: 15, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <svg width="14" height="16" viewBox="0 0 14 16"><path d="M1 1.5h12v13l-6-3.6-6 3.6z" fill="#4b3cc9" /></svg>관심 공고 보기
@@ -154,13 +164,16 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
                     {['작성', '접수', '심사', a.stage === 'won' ? '선정' : '결과'].map((l, i) => (
                       <div key={l}>
                         <div style={{ height: 5, borderRadius: 3, background: i < step || (i === step && a.stage !== 'draft') ? '#2f5bea' : i === step ? 'linear-gradient(to right,#2f5bea 0 20%,#e5e7eb 20%)' : '#e5e7eb' }} />
-                        <div style={{ marginTop: 8, fontSize: 14, color: i === step ? '#2f5bea' : '#6b7280', fontWeight: i === step ? 700 : 400 }}>{i === step && a.stage === 'draft' ? '작성중' : i === step && a.stage === 'done' ? '접수 완료' : l}</div>
+                        <div style={{ marginTop: 8, fontSize: 14, color: i === step ? '#2f5bea' : '#6b7280', fontWeight: i === step ? 700 : 400 }}>{i === step && a.stage === 'draft' ? '작성중' : i === step && a.stage === 'done' ? '접수 완료' : i === step && a.stage === 'review' ? '심사중' : l}</div>
                       </div>
                     ))}
                   </div>
                   <div style={{ borderTop: '1px solid #eef0f3', marginTop: 14, paddingTop: 14, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                     {a.stage === 'draft' && <button type="button" onClick={() => go('12')} style={solid}>이어서 작성</button>}
-                    {a.stage === 'done' && <button type="button" onClick={() => go('03-1')} style={outline}>공고 보기</button>}
+                    {a.id === 'kb2' && a.stage !== 'draft' && <button type="button" onClick={() => go('03-1')} style={outline}>공고 보기</button>}
+                    {a.id === 'kb2' && (a.stage === 'review' || a.stage === 'won') && <button type="button" onClick={() => move(a.stage === 'won' ? 'review' : 'done', true)} style={outline}>이전 단계로</button>}
+                    {a.id === 'kb2' && a.stage === 'done' && <button type="button" onClick={() => move('review')} style={solid}>심사중으로 변경</button>}
+                    {a.id === 'kb2' && a.stage === 'review' && <button type="button" onClick={() => move('won')} style={solid}>선정 완료로 변경</button>}
                     <button type="button" onClick={() => setAsk(a)} style={outline}>목록에서 삭제</button>
                   </div>
                 </div>
