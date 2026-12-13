@@ -159,6 +159,12 @@ function aiAnswer(r: AiRes, it: It, consented: boolean): Ans {
   };
 }
 
+/** 이용 동의 전에 DJ Bank AI에 물으면 답 대신 보여 주는 안내 */
+const NEED_CONSENT: Ans = {
+  html: '<p>' + bold('**먼저 서비스 이용 동의가 필요해요.**') + '</p><p>DJ Bank AI는 AI 맞춤 추천 서비스 이용에 동의한 뒤에 공고 내용과 우리 회사 정보를 바탕으로 답변해 드려요. 동의는 한 번만 하면 돼요.</p><p>' + A('#ai-p-consent', '서비스 이용 동의하기') + '</p><p>동의를 마친 뒤 다시 질문해 주세요.</p>',
+  src: null,
+};
+
 function answer(it: It, ctx: boolean, consented: boolean): Ans {
   const k = it.k;
   if (k === 'p' && ctx) return ctxAnswer(it.sub ?? 'fit', consented);
@@ -237,6 +243,19 @@ export class WBot {
       else if (/DJ ?Bank|디제이|제주은행/.test(q) && !/공고|정책자금|보조금/.test(q)) it = { k: 'djbank' };
     }
     this.tab = 'talk';
+    // 공고 상세의 DJ Bank AI는 이용 동의 전에는 답하지 않고, 먼저 동의하라고 안내한다
+    if (this.host.mode() === 'dj' && !this.host.consented()) {
+      this.msgs.push({ q, at: new Date(), it: { k: 'consent' }, ctx, a: null });
+      const at = this.msgs.length - 1;
+      this.busy = window.setTimeout(() => {
+        this.busy = null;
+        const m = this.msgs[at];
+        if (m) { m.a = NEED_CONSENT; m.aAt = new Date(); }
+        this.render();
+      }, 900);
+      this.render();
+      return;
+    }
     // 공고 상세의 DJ Bank AI: 직접 쓴 질문과 공고 내용 질문은 답변 서버(공고 PDF)에 묻는다
     const ai = !!CHAT_URL && ctx && this.host.mode() === 'dj' && (!key || AI_KEYS.includes(key));
     this.msgs.push({ q, at: new Date(), it, ctx, a: null, ai });

@@ -231,6 +231,8 @@ export default function DjScreen() {
       consented,
       link: (h) => {
         if (h === '#guide') { setChat(null); setGuide(GUIDE_FIRST_SUPPORT); return; }
+        // 다른 공고 상세에서 챗봇의 동의 링크를 누르면, 동의 뒤 그 공고로 돌아온다
+        if (/^#ai-p-consent/.test(h) && shownRef.current.startsWith('01') && /^#p-[0-9]+$/.test(refHash.current)) sessionStorage.setItem(FROM_REF, refHash.current);
         const m = BOT_LINK.find(([re]) => re.test(h));
         if (m) goRef.current(m[1]);
       },
