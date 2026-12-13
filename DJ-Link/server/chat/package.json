@@ -1,0 +1,14 @@
+{
+  "name": "dj-link-chat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DJ Bank AI 챗봇 답변 서버 (K-뷰티론 공고 PDF 기반, AWS Lambda)",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

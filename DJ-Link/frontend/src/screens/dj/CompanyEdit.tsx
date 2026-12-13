@@ -5,6 +5,7 @@ const KEY = 'djlink.dj.company';
 const ERP = ['제조업 · 화장품', '2021.06 · 업력 5년', '제주특별자치도 제주시', '14.2억 원 (2025년)', '11명', '없음 · 미국 온라인몰 입점 계약 체결, 2027년 상반기 첫 선적 예정'];
 const MEMO = '내년 상반기 미국 온라인몰 입점용 신제품(세럼 2종) 초도 물량을 국내 OEM사에 발주했어요. 발주 금액은 1억 3,200만 원, 납기는 2027년 4월이고, 대금을 1~2월에 나눠서 줘야 해서 운전자금이 필요해요.';
 const MAX = 500;
+const LABEL = ['업종', '설립일 · 업력', '사업장 소재지', '최근 연매출', '상시근로자 수', '수출 실적'];
 
 type Saved = { erp: string[]; memo: string };
 const load = (): Saved => {
@@ -13,6 +14,12 @@ const load = (): Saved => {
     if (v && Array.isArray(v.erp) && typeof v.memo === 'string') return { erp: ERP.map((d, i) => v.erp[i] ?? d), memo: v.memo };
   } catch { /* 처음 값 */ }
   return { erp: ERP, memo: MEMO };
+};
+
+/** 이용 동의 뒤 챗봇이 답변 서버에 함께 보내는 우리 회사 정보 (05 화면에 보이는 값 그대로) */
+export const companyLines = (): string[] => {
+  const v = load();
+  return ['회사명: (주)탐라코스랩', ...v.erp.map((t, i) => LABEL[i] + ': ' + t), '기업 규모: 소기업', '보유 확인: 여성기업 확인 (벤처 · 이노비즈 · 기업부설연구소 없음)', '우리 회사 상황: ' + v.memo];
 };
 
 /** on: ERP 여섯 줄의 체크 상태 (끈 줄은 값 대신 '선택하면 가져와요') */

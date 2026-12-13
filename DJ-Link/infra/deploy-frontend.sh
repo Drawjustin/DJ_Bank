@@ -8,6 +8,9 @@ ENV_FILE="$ROOT/infra/.frontend.env"
 [[ -f "$ENV_FILE" ]] || { echo "먼저 ./infra/setup-frontend.sh 를 실행하세요."; exit 1; }
 source "$ENV_FILE"
 
+# 챗봇 답변 서버 주소 (./infra/deploy-chat.sh 가 만든다). 없으면 챗봇은 준비된 답변만 쓴다.
+if [[ -f "$ROOT/infra/.chat.env" ]]; then source "$ROOT/infra/.chat.env"; export VITE_DJ_CHAT_URL="$CHAT_URL"; fi
+
 echo "▶ 빌드"
 cd "$ROOT/frontend"
 npm ci --silent

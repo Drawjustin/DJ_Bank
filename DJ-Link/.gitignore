@@ -5,3 +5,7 @@ dist/
 infra/.frontend.env
 bizinfo_raw_*.json
 .DS_Store
+.env.local
+infra/.chat.env
+infra/.anthropic.key
+server/chat/notice.pdf

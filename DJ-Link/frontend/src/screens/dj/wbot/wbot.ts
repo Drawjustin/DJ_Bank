@@ -4,6 +4,7 @@
  * 공고 상세(03 · 03-1)에서 열면 "이 공고 추천 질문"이 함께 나온다.
  */
 import { GI } from './gi';
+import { companyLines } from '../CompanyEdit';
 import WE_CHAR from '../../../assets/dj/we/char.webp';
 import WE_T0 from '../../../assets/dj/we/t0.webp';
 import WE_T1 from '../../../assets/dj/we/t1.webp';
@@ -15,6 +16,12 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
 const fmt = (n: number) => n.toLocaleString('ko-KR');
 const AS_OF = '2026-11-14';
 const CNT = { p: 228, s: 1096 };
+/** 공고 PDF로 답하는 답변 서버 주소 (infra/deploy-chat.sh가 알려 준다). 비어 있으면 준비된 답변만 쓴다. */
+const CHAT_URL: string = import.meta.env.VITE_DJ_CHAT_URL ?? '';
+/** 답변 서버를 기다리는 시간. 넘으면 준비된 답변으로 돌아간다. */
+const CHAT_WAIT = 30000;
+/** 공고 상세 추천 질문 가운데 공고 PDF로 답할 수 있는 것 (나머지는 서비스 안내라서 준비된 답변을 쓴다) */
+const AI_KEYS = ['!fit', '!age', '!pdoc'];
 
 const WB_FACE = (cls: string) => '<svg class="' + cls + '" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="wbg' + cls + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7eeff"/><stop offset="1" stop-color="#efe7ff"/></linearGradient></defs><circle cx="60" cy="60" r="56" fill="url(#wbg' + cls + ')"/><circle cx="60" cy="64" r="30" fill="#fff"/><path d="M31 64a29 29 0 0 1 58 0" fill="none" stroke="#2f5bea" stroke-width="6" stroke-linecap="round"/><rect x="23" y="58" width="12" height="20" rx="6" fill="#2f5bea"/><rect x="85" y="58" width="12" height="20" rx="6" fill="#2f5bea"/><path d="M91 78c0 10-8 15-20 15" fill="none" stroke="#2f5bea" stroke-width="5" stroke-linecap="round"/><circle cx="69" cy="93" r="4.5" fill="#2f5bea"/><circle cx="49" cy="64" r="4.4" fill="#1f2a44"/><circle cx="71" cy="64" r="4.4" fill="#1f2a44"/><path d="M51 75q9 7 18 0" fill="none" stroke="#1f2a44" stroke-width="3.6" stroke-linecap="round"/><path d="M96 12l3.6 11.4L111 27l-11.4 3.6L96 42l-3.6-11.4L81 27l11.4-3.6z" fill="#8b6cff"/><path d="M108 40l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="#7fb2ff"/></svg>';
 export const BOT_FACE = WB_FACE;
@@ -71,9 +78,10 @@ const P_TITLE = '2026년 중소기업 K-뷰티론 정책자금 지원계획 공�
 const P_URL = 'https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118786';
 
 type Src = { name: string; url: string; ext?: boolean } | null;
-type Ans = { html: string; src: Src };
+type Ans = { html: string; src: Src; ai?: { text: string; inPdf: boolean } };
+type AiRes = { ok: boolean; text?: string; inPdf?: boolean; needConsent?: boolean; pages?: number[] };
 type It = { k: string; sub?: string };
-type Msg = { q: string; at: Date; it: It; ctx: boolean; a: Ans | null; aAt?: Date; stopped?: boolean };
+type Msg = { q: string; at: Date; it: It; ctx: boolean; a: Ans | null; aAt?: Date; stopped?: boolean; ai?: boolean };
 
 const bold = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const CI = '<span class="wb-ci">1</span>';
@@ -118,6 +126,39 @@ function ctxAnswer(sub: string, consented: boolean): Ans {
   return { html: head + '<p>신청 기간: 예산 소진시까지 (상시 접수)' + CI + '</p>', src: P_SRC };
 }
 
+/** 답변 서버가 준 글(굵게와 '- ' 목록만 씀)을 말풍선 HTML로 바꾼다. 받은 글은 모두 esc를 거친다. */
+function aiHtml(text: string): string {
+  let out = '';
+  let list: string[] = [];
+  const flush = () => { if (list.length) { out += '<ul>' + list.map((t) => '<li>' + bold(t) + '</li>').join('') + '</ul>'; list = []; } };
+  text.split('\n').forEach((ln) => {
+    const t = ln.trim();
+    if (!t) return;
+    const m = /^[-*]\s+(.*)$/.exec(t);
+    if (m) { list.push(m[1]); return; }
+    flush();
+    out += '<p>' + bold(t.replace(/^#+\s*/, '')) + '</p>';
+  });
+  flush();
+  return out;
+}
+
+/** 공고 PDF를 읽고 온 답변. PDF에 없는 내용이면 출처를 붙이지 않는다. */
+function aiAnswer(r: AiRes, it: It, consented: boolean): Ans {
+  const text = r.text ?? '';
+  const inPdf = r.inPdf !== false;
+  let body = aiHtml(text);
+  if (inPdf) body = body.replace('</p>', CI + '</p>');
+  if (r.needConsent && !consented) body += '<p>' + A('#ai-p-consent', '서비스 이용 동의하기') + '</p>';
+  if (it.k === 'p' && it.sub === 'pdoc') body += '<p>' + bold('**DJ Bank 이용 안내**: 사업자등록증 사본과 최근 결산 재무제표는 WEHAGO 회계 메뉴에서 바로 뽑을 수 있어요.') + '</p><p>' + A('#apply-118786', '신청 준비 바로가기') + '</p>';
+  const pages = (r.pages ?? []).filter((n) => Number.isFinite(n));
+  return {
+    html: '<p>' + bold('**' + P_TITLE + '**') + '</p>' + body,
+    src: inPdf ? { name: '기업마당 공고 원문 PDF' + (pages.length ? ' (' + pages.join(', ') + '쪽)' : ''), url: P_URL, ext: true } : null,
+    ai: { text, inPdf },
+  };
+}
+
 function answer(it: It, ctx: boolean, consented: boolean): Ans {
   const k = it.k;
   if (k === 'p' && ctx) return ctxAnswer(it.sub ?? 'fit', consented);
@@ -158,6 +199,8 @@ export class WBot {
   annOpen = false;
   msgs: Msg[] = [];
   busy: number | null = null;
+  /** 답변 서버에 보낸 요청을 끊는 손잡이 */
+  abort: AbortController | null = null;
   srcOpen: Record<number, boolean> = {};
   big = false;
   lastMode: 'we' | 'dj' | '' = '';
@@ -194,12 +237,41 @@ export class WBot {
       else if (/DJ ?Bank|디제이|제주은행/.test(q) && !/공고|정책자금|보조금/.test(q)) it = { k: 'djbank' };
     }
     this.tab = 'talk';
-    this.msgs.push({ q, at: new Date(), it, ctx, a: null });
+    // 공고 상세의 DJ Bank AI: 직접 쓴 질문과 공고 내용 질문은 답변 서버(공고 PDF)에 묻는다
+    const ai = !!CHAT_URL && ctx && this.host.mode() === 'dj' && (!key || AI_KEYS.includes(key));
+    this.msgs.push({ q, at: new Date(), it, ctx, a: null, ai });
     const idx = this.msgs.length - 1;
+    const prepared = () => weAnswer(it.k) ?? answer(it, ctx, this.host.consented());
+    if (ai) {
+      const ac = new AbortController();
+      const consented = this.host.consented();
+      const history = this.msgs.slice(0, idx).filter((m) => m.a?.ai).slice(-3).map((m) => ({ q: m.q, a: m.a!.ai!.text, inPdf: m.a!.ai!.inPdf }));
+      const t0 = Date.now();
+      // 이 번호가 그대로면 아직 이 질문을 기다리는 중이다 (그만두기, 화면 바뀜이면 달라진다)
+      const token = window.setTimeout(() => ac.abort(), CHAT_WAIT);
+      this.busy = token;
+      this.abort = ac;
+      const show = (a: Ans) => {
+        if (this.busy !== token) return;
+        this.busy = null;
+        this.abort = null;
+        const m = this.msgs[idx];
+        if (m) { m.a = a; m.aAt = new Date(); }
+        this.render();
+      };
+      fetch(CHAT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, consented, company: consented ? companyLines() : [], history }), signal: ac.signal })
+        .then((r) => r.json() as Promise<AiRes>)
+        .then((r) => (r && r.ok && r.text ? aiAnswer(r, it, consented) : prepared()))
+        // 서버가 응답하지 않거나 오류면 준비된 답변으로 돌아간다
+        .catch(() => prepared())
+        .then((a) => { clearTimeout(token); window.setTimeout(() => show(a), Math.max(0, 1500 - (Date.now() - t0))); });
+      this.render();
+      return;
+    }
     this.busy = window.setTimeout(() => {
       this.busy = null;
       const m = this.msgs[idx];
-      if (m) { m.a = weAnswer(m.it.k) ?? answer(m.it, m.ctx, this.host.consented()); m.aAt = new Date(); }
+      if (m) { m.a = prepared(); m.aAt = new Date(); }
       this.render();
     }, 1500);
     this.render();
@@ -243,7 +315,7 @@ export class WBot {
         '<div class="wb-sec" style="margin-bottom:0"><h3>' + IC.info + '다른 도움이 필요하신가요?</h3></div></div>' + ta;
     }
     const last = this.msgs[this.msgs.length - 1];
-    const title = last.a || !off ? WE_TITLE[last.it.k] || TITLE[last.it.k] || TITLE.none : '새로운 상담';
+    const title = last.a || !off ? (last.ai ? TITLE.p : WE_TITLE[last.it.k] || TITLE[last.it.k] || TITLE.none) : '새로운 상담';
     let log = '<div class="wb-day">' + esc(day(this.msgs[0].at)) + '</div>';
     this.msgs.forEach((m, i) => {
       log += '<div class="wb-me">' + esc(m.q) + '</div><div class="wb-tm r">' + time(m.at) + '</div>' + face('wb-av');
@@ -254,7 +326,7 @@ export class WBot {
       } else if (m.stopped) {
         log += '<div class="wb-tm" style="margin:0 0 14px">' + time(m.at) + '</div>';
       } else {
-        log += '<div class="wb-load" role="status"><div class="bar"><i></i></div><div class="lh"><span class="dots"><i></i><i></i><i></i></span>고객님의 문의 내용을 확인하고 있습니다.' + IC.down + '</div><div class="st"><b>고객님의 문의 내용을 확인하고 있습니다</b><span>문의하신 내용을 이해하고, 검색에 활용할 키워드를 만들고 있어요</span></div></div><div class="wb-tm" style="margin-top:6px">' + time(m.at) + '</div><button type="button" class="wb-stop" data-b="stop"><i></i>다른 질문할래요</button>';
+        log += '<div class="wb-load" role="status"><div class="bar"><i></i></div><div class="lh"><span class="dots"><i></i><i></i><i></i></span>고객님의 문의 내용을 확인하고 있습니다.' + IC.down + '</div><div class="st">' + (m.ai ? '<b>공고 원문 PDF를 확인하고 있습니다</b><span>공고 PDF에서 문의하신 내용과 관련된 부분을 찾고 있어요</span>' : '<b>고객님의 문의 내용을 확인하고 있습니다</b><span>문의하신 내용을 이해하고, 검색에 활용할 키워드를 만들고 있어요</span>') + '</div></div><div class="wb-tm" style="margin-top:6px">' + time(m.at) + '</div><button type="button" class="wb-stop" data-b="stop"><i></i>다른 질문할래요</button>';
       }
     });
     return '<div class="wb-hd"><button type="button" class="back" data-b="tab" data-v="home" aria-label="홈으로">' + IC.back + '</button><strong>' + esc(title) + '</strong><span class="cv">' + IC.down + '</span>' + (off ? '' : '<button type="button" class="end" data-b="end">상담 종료</button>') + '</div>' +
@@ -272,7 +344,7 @@ export class WBot {
     if (!box) return;
     const md = this.host.mode();
     if (md !== this.lastMode) {
-      if (this.lastMode) { if (this.busy) { clearTimeout(this.busy); this.busy = null; } this.msgs = []; this.srcOpen = {}; this.tab = 'home'; this.ann = 0; this.annOpen = false; }
+      if (this.lastMode) { if (this.busy) { clearTimeout(this.busy); this.busy = null; this.abort?.abort(); this.abort = null; } this.msgs = []; this.srcOpen = {}; this.tab = 'home'; this.ann = 0; this.annOpen = false; }
       this.lastMode = md;
     }
     if (!this.open) { box.innerHTML = ''; return; }
@@ -303,7 +375,7 @@ export class WBot {
     if (k === 'tab') { this.tab = v as 'home'; this.render(); return; }
     if (k === 'ann') { this.annOpen = !this.annOpen; if (!this.annOpen) this.ann = (this.ann + 1) % ANN.length; this.render(); return; }
     if (k === 'ask') { this.ask(b.dataset.q ?? '', b.dataset.k ?? null); return; }
-    if (k === 'stop') { if (this.busy) { clearTimeout(this.busy); this.busy = null; const m = this.msgs[this.msgs.length - 1]; if (m && !m.a) m.stopped = true; } this.render(); return; }
+    if (k === 'stop') { if (this.busy) { clearTimeout(this.busy); this.busy = null; this.abort?.abort(); this.abort = null; const m = this.msgs[this.msgs.length - 1]; if (m && !m.a) m.stopped = true; } this.render(); return; }
     if (k === 'end') { if (this.busy) return; this.msgs = []; this.srcOpen = {}; this.render(); return; }
     if (k === 'src') { this.srcOpen[Number(v)] = !this.srcOpen[Number(v)]; this.render(); return; }
     if (k === 'big') { this.big = v === '1'; this.render(); return; }
