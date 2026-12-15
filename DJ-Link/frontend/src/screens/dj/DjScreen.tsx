@@ -40,11 +40,11 @@ const kbSaved = () => sessionStorage.getItem(KBS) === '1';
 const KB10 = { top: 870, cut: 260.5 };
 /** 관심 공고(10) 카드: 그림 속 자리(top · 높이)와 정렬 값(등록일 · 조회수). 그림은 마감일순 */
 const FAV_CARDS = [
-  { top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
-  { top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
-  { top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
-  { top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
-  { top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
+  { id: 'tokyo', top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
+  { id: 'export', top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
+  { id: 'kb', top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
+  { id: 'loan', top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
+  { id: 'jeju', top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
 ];
 const FAV_SORTS = [['d', '마감일순'], ['r', '최신순'], ['v', '조회순']] as const;
 type FavSort = (typeof FAV_SORTS)[number][0];
@@ -473,7 +473,14 @@ export default function DjScreen() {
     const ci = fav.which(it.y + it.h / 2);
     if (ci >= 0 && /^\d$/.test(it.t) && it.x < 440 && it.y - fav.cards[ci].top < 40) return { ...it, t: String(fav.rank[ci]), y: fav.at[ci] + 27.4, h: 25.5, w: 11, fw: 700, c: '#ffffff', bg: '#6b4de7' };
     return ci >= 0 ? { ...it, y: fav.mv(it.y, it.h) } : it;
+  }).filter((it) => {
+    // 상태 · 버튼 글자는 실제 신청 상태에 맞춰 따로 그린다
+    const ci = fav.which(it.y + it.h / 2);
+    return !(ci >= 0 && (fav.cards[ci].id === 'kb' || fav.cards[ci].id === 'loan') && ['심사중', '접수 완료', '신청 현황 보기'].includes(it.t));
   }) : TEXT[imgKey(img)];
+  /** 관심 공고 카드의 신청 상태: K-뷰티론 2회차는 신청 준비 · 신청 현황에서 바꾼 상태를 따라가고, 신청하지 않은 공고에는 상태를 붙이지 않는다 */
+  const favState = kb2raw === 'won' ? '선정 완료' : kb2raw === 'review' ? '심사중' : kb2raw === 'done' ? '접수 완료' : kb2raw === 'draft' ? '작성중' : '';
+  const favBtn = !kb2raw ? '신청 시작' : kb2raw === 'draft' ? '이어서 작성' : '신청 현황 보기';
   const setKb = (on: boolean) => {
     sessionStorage.setItem(KBS, on ? '1' : '0');
     try {
@@ -581,6 +588,19 @@ export default function DjScreen() {
           </>
         )}
         {!(live && refH) && !coded && textItems && <TextLayer key={imgKey(img)} items={textItems} />}
+        {fav && fav.cards.map((c, i) => {
+          if (c.id !== 'kb' && c.id !== 'loan') return null;
+          const dy = fav.at[i] - c.top;
+          const bx = c.id === 'kb' ? 657 : 708, state = c.id === 'kb' ? favState : '', btn = c.id === 'kb' ? favBtn : '신청 시작';
+          return (
+            <div key={`st${c.id}`} style={{ pointerEvents: 'none' }}>
+              <div style={{ position: 'absolute', left: bx - 2, top: c.top + 29 + dy, width: 70, height: 27, zIndex: 6, background: '#fff' }}>
+                {state && <span style={{ position: 'absolute', left: 2, top: 2.5, height: 22.5, padding: '0 9px', borderRadius: 6, background: '#f2f3f7', color: '#393e47', fontSize: 12, fontWeight: 700, lineHeight: '22.5px', whiteSpace: 'nowrap', userSelect: 'text' }}>{state}</span>}
+              </div>
+              <div style={{ position: 'absolute', left: 1146, top: c.top + 141 + dy, width: 210, height: 42, zIndex: 6, borderRadius: 8, background: '#6b4de7', color: '#fff', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 1px #fff' }}>{btn}</div>
+            </div>
+          );
+        })}
         {fav && (
           <div style={{ position: 'absolute', left: FAV_BTN[0], top: FAV_BTN[1], width: FAV_BTN[2], zIndex: 8 }}>
             <div role="button" aria-haspopup="listbox" aria-expanded={favOpen} onClick={() => setFavOpen((o) => !o)} style={{ height: FAV_BTN[3], boxSizing: 'border-box', border: '1px solid #e3e4e6', borderRadius: 8, background: '#fff', boxShadow: '0 0 0 2px #fff', display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px 0 16px', fontSize: 14, color: '#232323', cursor: 'pointer', whiteSpace: 'nowrap' }}>
