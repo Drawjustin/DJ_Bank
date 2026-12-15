@@ -104,6 +104,16 @@ function Chip({ c, on }: { c: Check; on: boolean }) {
     </div>
   );
 }
+/** '기타' 칩을 고르면 여는 직접 입력칸 */
+function OtherInput({ c }: { c: Check }) {
+  const [v, setV] = useState('');
+  if (!c.other) return null;
+  const [x, y, w, h] = c.other.at;
+  return (
+    <input autoFocus value={v} maxLength={40} onChange={(e) => setV(e.target.value)} placeholder={c.other.placeholder} aria-label="기타 자금 목적 직접 입력"
+      style={{ position: 'absolute', left: x, top: y, width: w, height: h, zIndex: 7, boxSizing: 'border-box', padding: '0 12px', border: '1px solid #3f5aad', borderRadius: 6, outline: 'none', background: '#fff', fontSize: 14, color: '#1f2329', fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif" }} />
+  );
+}
 
 /** 피그마 프레임 폭(1440 또는 1280)을 브라우저 폭에 맞춰 통째로 확대·축소 */
 // 1440 프레임을 화면 폭에 꽉 채우면 노트북에서 확대된 느낌이라, 실제 서비스처럼 조금 작게(최대 0.9배) 그리고 남는 폭은 오른쪽 여백으로 둔다
@@ -787,6 +797,7 @@ export default function DjScreen() {
           return (
             <div key={`c${i}`}>
               {c.chip ? <Chip c={c} on={on} /> : (c.draw ? on : on !== c.on) && <Mark box={c.box} on={on} color={c.color} round={c.round} />}
+              {c.other && on && <OtherInput c={c} />}
               <Spot s={c.hit} onClick={() => setChecks((m) => {
                 const v = !(m[i] ?? c.on);
                 const g = extra.gate;
