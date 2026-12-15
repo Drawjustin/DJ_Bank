@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 /**
  * 그림으로 된 화면 위에 같은 자리 · 같은 크기의 실제 글자를 깐다. 드래그 · 복사 · 찾기(Ctrl+F)가 된다.
@@ -18,7 +18,8 @@ export default function TextLayer({ items: all, dy = 0, dx = 0, g = '' }: { item
   const box = useRef<HTMLDivElement>(null);
   // 글꼴을 다 불러온 뒤에만 보이는 글자로 바꾼다 (그 전에는 그림 글자가 그대로 보임 → 깜빡임 없음)
   const [vis, setVis] = useState(false);
-  useEffect(() => {
+  // 화면에 그리기 전에 맞춰 둔다 (그림을 바꿀 때 덜 맞춘 글자가 한 번 보이는 깜빡임 방지)
+  useLayoutEffect(() => {
     let live = true;
     const fit = () => {
       if (!live || !box.current) return;

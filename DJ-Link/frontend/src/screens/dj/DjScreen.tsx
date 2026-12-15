@@ -10,7 +10,7 @@ import S_POLICY from '../../assets/dj/chrome/side_policy.webp';
 import S_STATUS from '../../assets/dj/chrome/side_status.webp';
 import S_FUND from '../../assets/dj/chrome/side_fund.webp';
 import S_INTEREST from '../../assets/dj/chrome/side_interest.webp';
-import { EXTRA, type Box } from './extras';
+import { EXTRA, type Box, type Check } from './extras';
 import { contentScale, useServiceUI, type UIKind } from './ServiceUI';
 import GuideModal, { GUIDE_FIRST_SUPPORT } from './GuideModal';
 import { TOURS, TourLayer, type TourKind } from './Tour';
@@ -53,6 +53,21 @@ function Mark({ box, on, color, round }: { box: Box; on: boolean; color: string;
           <svg viewBox="0 0 16 16" style={{ width: s, height: s }}><path d="M3.5 8.2 L6.6 11.2 L12.5 5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         )}
       </div>
+    </div>
+  );
+}
+
+/** 선택 칩 (자금이 필요한 이유 등): 그림의 칩을 덮고, 처음부터 골라진 칩과 누른 칩을 똑같은 모양으로 그린다 */
+function Chip({ c, on }: { c: Check; on: boolean }) {
+  const [x, y, w, h] = c.hit;
+  const [bx, by, bs] = c.box;
+  return (
+    <div style={{ position: 'absolute', left: x - 1, top: y - 1, width: w + 2, height: h + 2, zIndex: 6, pointerEvents: 'none', background: '#fff' }}>
+      <div style={{ position: 'absolute', left: 1, top: 1, width: w, height: h, boxSizing: 'border-box', borderRadius: 6, border: `1px solid ${on ? '#3f5aad' : '#e2e5ea'}`, background: on ? '#e8efff' : '#fff' }} />
+      <div style={{ position: 'absolute', left: bx - x + 1, top: by - y + 1, width: bs, height: bs, boxSizing: 'border-box', borderRadius: 3, background: on ? '#2e5be7' : '#fff', border: on ? 'none' : '1.5px solid #777' }}>
+        {on && <svg viewBox="0 0 16 16" style={{ width: bs, height: bs, display: 'block' }}><path d="M3.5 8.2 L6.6 11.2 L12.5 5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+      </div>
+      <div style={{ position: 'absolute', left: bx - x + bs + 9, top: 1, height: h, lineHeight: `${h}px`, fontSize: 14, whiteSpace: 'nowrap', letterSpacing: '-0.2px', color: on ? '#3a5cb9' : '#1f2021', fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif" }}>{c.chip}</div>
     </div>
   );
 }
@@ -159,11 +174,14 @@ const SIDE_HOT: HotSpec[] = [
 /** 모든 본문 그림을 미리 받아 둔다 (화면 바꿀 때 빈 화면이 보이지 않게) */
 const ALL_IMGS = [...SCREENS.map((s) => s.img), ...Object.values(HOME_VIEWS).map((v) => v.img), ...BANNER.imgs.filter(Boolean), TOP, ...Object.values(SIDE_IMG)];
 const ready = new Map<string, Promise<void>>();
+const kept: HTMLImageElement[] = [];
 function load(src: string) {
   let p = ready.get(src);
   if (!p) {
     const im = new Image();
+    im.decoding = 'sync';
     im.src = src;
+    kept.push(im); // 받아 둔 그림을 버리지 않아야 바꿔 그릴 때 다시 풀지 않는다
     p = (im.decode ? im.decode() : Promise.resolve()).catch(() => undefined);
     ready.set(src, p);
   }
@@ -194,6 +212,7 @@ export default function DjScreen() {
   const [checks, setChecks] = useState<Record<number, boolean>>({});
   const [radios, setRadios] = useState<Record<number, number>>({});
   const [drops, setDrops] = useState<Record<number, string>>({});
+  const [dropText, setDropText] = useState<Record<number, string>>({});
   const [openDrop, setOpenDrop] = useState<number | null>(null);
   const [showNav, setShowNav] = useState(() => localStorage.getItem(NAV_KEY) === '1');
   const [guide, setGuide] = useState<string | null>(null);
@@ -366,6 +385,7 @@ export default function DjScreen() {
       setChecks({});
       setRadios({});
       setDrops({});
+      setDropText({});
       setOpenDrop(null);
       if (!touring) window.scrollTo(0, 0);
       setReadyCode(code);
@@ -378,10 +398,16 @@ export default function DjScreen() {
     if (def.auto) timers.push(window.setTimeout(() => nav(`/dj/${def.auto![1]}`), def.auto[0]));
     // 단계 안내: 화면마다 그 화면만 안내한다 (다른 화면으로 넘어가지 않음). 이번 접속에서 처음 들어온 화면에서 한 번 자동으로 띄운다
     const tk = 'djlink.dj.tour.' + code;
+    // 공고 상세(03)에서 안내를 이미 봤으면, 이용 동의 뒤 열리는 상세(03-1)에서는 안내를 다시 띄우지 않는다
+    if (code === '03-1' && sessionStorage.getItem('djlink.dj.tour.03')) sessionStorage.setItem(tk, '1');
     if (code in TOURS && !sessionStorage.getItem(tk) && !(code === '03' && consented())) {
       sessionStorage.setItem(tk, '1');
       setTour({ kind: code as TourKind, i: 0 });
-    } else setTour(null);
+    } else {
+      setTour(null);
+      // AI 추천 결과(06)에 들어올 때마다 카카오톡 알림이 온다 (처음에는 단계 안내가 끝난 뒤에 뜬다)
+      if (code === '06') timers.push(window.setTimeout(() => setKakaoToast(true), 1200));
+    }
     return () => { alive = false; timers.forEach((t) => window.clearTimeout(t)); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
@@ -509,8 +535,8 @@ export default function DjScreen() {
           </div>
         )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
-        {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
-        {!(live && refH) && !coded && TEXT[imgKey(img)] && <TextLayer items={TEXT[imgKey(img)]} />}
+        {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} decoding="sync" style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
+        {!(live && refH) && !coded && TEXT[imgKey(img)] && <TextLayer key={imgKey(img)} items={TEXT[imgKey(img)]} />}
         {def.code === '05' && <CompanyEdit on={[0, 1, 2, 3, 4, 5].map((k) => checks[k] ?? !!extra.checks?.[k]?.on)} />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
         {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} />}
@@ -552,7 +578,7 @@ export default function DjScreen() {
           const on = checks[i] ?? c.on;
           return (
             <div key={`c${i}`}>
-              {(c.draw ? on : on !== c.on) && <Mark box={c.box} on={on} color={c.color} round={c.round} />}
+              {c.chip ? <Chip c={c} on={on} /> : (c.draw ? on : on !== c.on) && <Mark box={c.box} on={on} color={c.color} round={c.round} />}
               <Spot s={c.hit} onClick={() => setChecks((m) => {
                 const v = !(m[i] ?? c.on);
                 const g = extra.gate;
@@ -586,8 +612,22 @@ export default function DjScreen() {
         })}
         {!(live && refH) && extra.drops?.map((d, i) => (
           <div key={`d${i}`}>
-            {drops[i] && (
+            {drops[i] && !(d.custom && drops[i] === d.custom.label) && (
               <div style={{ position: 'absolute', left: d.value[0], top: d.value[1], width: d.value[2], height: d.value[3], zIndex: 6, background: '#fff', fontSize: d.size ?? 14, color: '#1f2329', display: 'flex', alignItems: 'center', whiteSpace: 'nowrap', overflow: 'hidden', pointerEvents: 'none' }}>{drops[i]}</div>
+            )}
+            {d.custom && drops[i] === d.custom.label && (
+              <div style={{ position: 'absolute', left: d.value[0], top: d.value[1], width: d.value[2], height: d.value[3], zIndex: 7, background: '#fff', display: 'flex', alignItems: 'center', gap: 6, fontSize: d.size ?? 14, color: '#1f2329' }}>
+                <input
+                  autoFocus
+                  inputMode="numeric"
+                  aria-label="필요한 금액 직접 입력 (만 원)"
+                  placeholder={d.custom.placeholder}
+                  value={dropText[i] ?? ''}
+                  onChange={(e) => { const n = e.target.value.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 9); setDropText((m) => ({ ...m, [i]: n ? Number(n).toLocaleString('ko-KR') : '' })); }}
+                  size={8} style={{ flex: '0 1 auto', width: 110, minWidth: 0, height: '100%', border: 'none', outline: 'none', background: 'transparent', padding: 0, fontSize: 'inherit', color: 'inherit', fontFamily: 'inherit' }}
+                />
+                <span style={{ flex: 'none' }}>{d.custom.unit}</span>
+              </div>
             )}
             <Spot s={d.hit} onClick={() => setOpenDrop(openDrop === i ? null : i)} />
             {openDrop === i && (

@@ -6,9 +6,9 @@
 import type { HotSpec } from './registry';
 
 export type Box = [number, number, number]; // x, y, 한 변
-export type Check = { hit: [number, number, number, number]; box: Box; on: boolean; color: string; round?: boolean; /** 그림엔 빈칸인데 처음부터 체크된 칸 (표시를 직접 그린다) */ draw?: boolean };
+export type Check = { hit: [number, number, number, number]; box: Box; on: boolean; color: string; round?: boolean; /** 그림엔 빈칸인데 처음부터 체크된 칸 (표시를 직접 그린다) */ draw?: boolean; /** 선택 칩: 처음 상태든 누른 상태든 칩 전체를 같은 모양으로 다시 그린다 */ chip?: string };
 export type Radio = { items: { hit: [number, number, number, number]; box: Box }[]; sel: number; color: string };
-export type Drop = { hit: [number, number, number, number]; options: string[]; value: [number, number, number, number]; size?: number };
+export type Drop = { hit: [number, number, number, number]; options: string[]; value: [number, number, number, number]; size?: number; /** 이 항목을 고르면 값 자리에 직접 입력칸이 열린다 (unit: 뒤에 붙는 단위) */ custom?: { label: string; unit: string; placeholder: string } };
 export type Field = { hit: [number, number, number, number]; placeholder: string; size?: number; enter?: 'LOAD' };
 /** 필수 체크가 모두 켜져야 눌리는 버튼 (all: 전체 선택 체크 번호, hide: 켜지면 가릴 안내 문구 영역) */
 export type Gate = { all?: number; need: number[]; btn: [number, number, number, number]; label: string; to: string; msg: string; hide?: [number, number, number, number] };
@@ -158,9 +158,9 @@ export const EXTRA: Record<string, Extra> = {
     front: [N(381, 195, 70, 20, '04'), ...footer(380, 1384)],
     checks: [
       ...([[418, 1], [467, 1], [516, 1], [565, 1], [614, 1], [663, 1]] as [number, number][]).map(([y, on]): Check => ({ hit: [406, y - 15, 180, 49], box: [410, y, 18], on: !!on, color: '#2f5bea', draw: y === 663 })),
-      ...([[421, 406, 254, 1], [685, 670, 150, 0], [845, 830, 147, 0], [1002, 987, 150, 1], [1162, 1147, 120, 0]] as [number, number, number, number][]).map(([bx, x, w, on]): Check => ({ hit: [x, 879, w, 40], box: [bx, 891, 16], on: !!on, color: '#2f5bea' })),
+      ...([[421, 406, 254, 1, '운전자금 (위탁생산 · 부자재 발주)'], [685, 670, 150, 0, '시설 · 설비 투자'], [845, 830, 147, 0, '연구개발 (R&D)'], [1002, 987, 150, 1, '수출 · 해외 진출'], [1162, 1147, 120, 0, '고용 · 채용']] as [number, number, number, number, string][]).map(([bx, x, w, on, t]): Check => ({ hit: [x, 879, w, 40], box: [bx, 891, 16], on: !!on, color: '#2f5bea', chip: t })),
     ],
-    drops: [{ hit: [406, 975, 260, 44], value: [416, 983, 200, 28], size: 15, options: ['5천만 원 미만', '5천만 원 ~ 1억 원', '1억 원 ~ 1억 5천만 원', '1억 5천만 원 ~ 3억 원', '3억 원 이상'] }],
+    drops: [{ hit: [406, 975, 260, 44], value: [416, 983, 200, 28], size: 15, options: ['5천만 원 미만', '5천만 원 ~ 1억 원', '1억 원 ~ 1억 5천만 원', '1억 5천만 원 ~ 3억 원', '3억 원 이상', '직접 입력'], custom: { label: '직접 입력', unit: '만 원', placeholder: '금액 입력 (예: 13,200)' } }],
   },
   '06': {
     back: [...[653, 940, 1228, 1516].map((y) => N(381, y - 52, 1000, 268, '03-1')), T(381, 470, 1000, 50, '마감이 가깝고 우리 회사 조건에 잘 맞는 순서로 보여드려요.')],
