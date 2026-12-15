@@ -442,7 +442,9 @@ export default function DjScreen() {
 
   const def = byCode[shown] ?? byCode['00'];
   const coded = /^09(-[1-4])?$/.test(def.code);
-  const extra = coded ? {} : EXTRA[def.code] ?? {};
+  const extra0 = coded ? {} : EXTRA[def.code] ?? {};
+  // 신청 준비(12): 서비스 이용 동의 전에는 회사 정보로 미리 체크해 둘 수 없으니 모든 칸을 비워 둔다
+  const extra = def.code === '12' && !consented() && extra0.checks ? { ...extra0, checks: extra0.checks.map((c) => ({ ...c, on: false })) } : extra0;
   const hv = def.code === '00' ? (view ? HOME_VIEWS[view] ?? HOME_BASE : HOME_BASE) : null;
   const kbGone = def.code === '10' && !kbOn;
   // K-뷰티론 2회차 신청: 작성중이면 이어서 작성, 접수 완료면 신청 현황
@@ -472,7 +474,8 @@ export default function DjScreen() {
     return { cards, at, rank, moved: order.some((ci, k) => ci !== k), mv, which, end: cur };
   })() : null;
   const hotShown = fav ? hot.map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
-  const textItems = TEXT[imgKey(img)] && fav ? TEXT[imgKey(img)].map((it) => {
+  const textItems0 = TEXT[imgKey(img)] && def.code === '12' && !consented() ? TEXT[imgKey(img)].filter((it) => !it.t.startsWith('AI 맞춤 추천에서도')) : TEXT[imgKey(img)];
+  const textItems = textItems0 && fav ? TEXT[imgKey(img)].map((it) => {
     const ci = fav.which(it.y + it.h / 2);
     if (ci >= 0 && /^\d$/.test(it.t) && it.x < 440 && it.y - fav.cards[ci].top < 40) return { ...it, t: String(fav.rank[ci]), y: fav.at[ci] + 27.4, h: 25.5, w: 11, fw: 700, c: '#ffffff', bg: '#6b4de7' };
     return ci >= 0 ? { ...it, y: fav.mv(it.y, it.h) } : it;
@@ -480,7 +483,7 @@ export default function DjScreen() {
     // 상태 · 버튼 글자는 실제 신청 상태에 맞춰 따로 그린다
     const ci = fav.which(it.y + it.h / 2);
     return !(ci >= 0 && (fav.cards[ci].id === 'kb' || fav.cards[ci].id === 'loan') && ['심사중', '접수 완료', '신청 현황 보기'].includes(it.t));
-  }) : TEXT[imgKey(img)];
+  }) : textItems0;
   /** 관심 공고 카드의 신청 상태: K-뷰티론 2회차는 신청 준비 · 신청 현황에서 바꾼 상태를 따라가고, 신청하지 않은 공고에는 상태를 붙이지 않는다 */
   const favState = kb2raw === 'won' ? '선정 완료' : kb2raw === 'review' ? '심사중' : kb2raw === 'done' ? '접수 완료' : kb2raw === 'draft' ? '작성중' : '';
   const favBtn = !kb2raw ? '신청 시작' : kb2raw === 'draft' ? '이어서 작성' : '신청 현황 보기';
@@ -586,6 +589,10 @@ export default function DjScreen() {
         )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} decoding="sync" style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
+        {def.code === '12' && !consented() && (
+          // 동의 전에는 AI 맞춤 추천 결과가 없으니 '우리 회사에 맞는 공고로 나왔어요' 문구를 감춘다
+          <div style={{ position: 'absolute', left: 620, top: 489, width: 330, height: 24, zIndex: 5, background: '#fff', pointerEvents: 'none' }} />
+        )}
         {fav?.moved && (
           <>
             <div style={{ position: 'absolute', left: CX, top: fav.cards[0].top - 4, width: 1440 - CX, height: fav.end - fav.cards[0].top, zIndex: 1, background: '#fff' }} />
