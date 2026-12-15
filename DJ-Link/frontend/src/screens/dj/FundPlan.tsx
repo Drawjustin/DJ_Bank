@@ -66,8 +66,9 @@ const load = (): Plan[] => {
   try { const v = JSON.parse(sessionStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) return v.filter((p) => p && typeof p.m === 'number' && typeof p.amt === 'number'); } catch { /* 없음 */ }
   return [];
 };
-const calc = (plans: Plan[], n = 6) => {
+const calc = (plans: Plan[], n = 6, kbWon = false) => {
   const inn = IN.slice(0, n); const out = OUT.slice(0, n);
+  if (kbWon) inn[1] += LOAN; // 선정된 K-뷰티론 2회차는 가정이 아니라 실제 1월 입금으로 넣는다
   plans.forEach((p) => { if (p.m >= n) return; if (p.dir === 'in') inn[p.m] += p.amt; else out[p.m] += p.amt; });
   const bal: number[] = []; let b = START;
   for (let i = 0; i < n; i++) { b += inn[i] - out[i]; bal.push(b); }
@@ -77,7 +78,7 @@ const calc = (plans: Plan[], n = 6) => {
   return { inn, out, bal, loan, low, first };
 };
 
-export default function FundPlan({ note }: { note: (m: string) => void }) {
+export default function FundPlan({ note, kbWon = false }: { note: (m: string) => void; kbWon?: boolean }) {
   const [plans, setPlans] = useState<Plan[]>(load);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<{ m: number; title: string; amt: string; dir: 'out' | 'in' }>({ m: 3, title: '', amt: '', dir: 'out' });
@@ -94,6 +95,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
 
   const rows = [
     ...BASE_ROWS.map((r, i) => ({ key: `b${i}`, m: r.m, color: r.color, title: r.title, sub: r.sub, id: null as number | null })),
+    ...(kbWon ? [{ key: 'kb2', m: 1, color: '#3659b3', title: 'K-뷰티론 2회차 대출금 입금', sub: '1억 3,200만 원 · 선정 완료 · 약정 후 실행', id: null as number | null }] : []),
     ...plans.map((p) => ({ key: `p${p.id}`, m: p.m, color: '#2f5bea', title: p.title, sub: `${p.dir === 'out' ? '나가는 돈' : '들어오는 돈'} ${won(p.amt)} · 직접 넣은 일정`, id: p.id as number | null })),
   ].sort((a, b) => a.m - b.m || (a.id ?? 0) - (b.id ?? 0));
 
@@ -113,7 +115,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
     const id = Date.now();
     const next = [...plans, { id, m: form.m, title: form.title.trim().slice(0, 30), amt: Math.min(amtNum, 990000), dir: form.dir }];
     save(next); setOpen(false); setFlash(id);
-    const c = calc(next, n);
+    const c = calc(next, n, kbWon);
     note(c.bal[c.low] < MIN
       ? `일정을 넣고 예측을 다시 계산했어요. ${MSHORT[c.low]} 잔액이 최소 운영자금보다 ${won(MIN - c.bal[c.low])} 모자라요.`
       : `일정을 넣고 예측을 다시 계산했어요. ${n}개월 동안 최소 운영자금을 지킬 수 있어요.`);
@@ -121,14 +123,17 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
   };
   const del = (id: number) => { save(plans.filter((p) => p.id !== id)); note('일정을 빼고 예측을 다시 계산했어요.'); };
 
-  const c = calc(plans, n);
+  const c = calc(plans, n, kbWon);
+  // 선정 완료면 대출금이 이미 잔액에 들어가 있으니 '반영 시' 점선은 그리지 않는다
+  const loanLine = loanOn && !kbWon;
   const NI = Array.from({ length: n }, (_, i) => i);
   const has = plans.length > 0;
+  const show = has || kbWon;
   const short = MIN - c.bal[c.low];
 
   // 그래프 눈금
   // 눈금은 K-뷰티론 선을 켜든 끄든 같게 둔다 (스위치를 바꿔도 점선만 나타나고 사라지게)
-  const all = [...c.bal, ...c.loan, ...c.inn, ...c.out];
+  const all = [...c.bal, ...(kbWon ? [] : c.loan), ...c.inn, ...c.out];
   const lo = Math.min(0, Math.floor(Math.min(...all) / 10000));
   const hi = Math.max(3, Math.ceil(Math.max(...all) / 10000));
   const OX = 381, OY = 688;
@@ -162,6 +167,11 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
       </div>
 
       {/* K-뷰티론 2회차 반영 스위치 */}
+      {kbWon && (
+        <div style={{ position: 'absolute', left: 1204, top: 622, width: 160, height: 32, zIndex: 8, background: '#fff', fontFamily: FONT, display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <span style={{ height: 22, padding: '0 9px', borderRadius: 6, background: '#e5f7ec', color: '#237e57', fontSize: 12, fontWeight: 700, lineHeight: '22px', whiteSpace: 'nowrap' }}>K-뷰티론 2회차 선정 · 반영됨</span>
+        </div>
+      )}
       <div role="switch" aria-checked={loanOn} aria-label="K-뷰티론 2회차 반영" onClick={toggleLoan}
         style={{ position: 'absolute', left: 1204, top: 622, width: 160, height: 32, zIndex: 7, cursor: 'pointer' }}>
         <div style={{ position: 'absolute', left: 115, top: 4, width: 40, height: 24, background: '#fff' }} />
@@ -170,14 +180,14 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
         </div>
       </div>
       {/* 스위치를 끄면 범례의 점선 항목도 흐리게 */}
-      {!loanOn && <div style={{ position: 'absolute', left: 702, top: 977, width: 148, height: 24, zIndex: 7, background: 'rgba(255,255,255,.68)', pointerEvents: 'none' }} />}
+      {!loanLine && <div style={{ position: 'absolute', left: 702, top: 977, width: 148, height: 24, zIndex: 7, background: 'rgba(255,255,255,.68)', pointerEvents: 'none' }} />}
 
-      {has && (
+      {show && (
         <>
           {/* 상단 연동 줄: 반영된 회사 일정 수 */}
-          <div style={{ position: 'absolute', left: 835, top: 337, width: 100.5, height: 18, zIndex: 6, background: '#f4f6fa', fontFamily: FONT, fontSize: 13, lineHeight: '18px', color: '#25292e', whiteSpace: 'nowrap' }}>
+          {has && <div style={{ position: 'absolute', left: 835, top: 337, width: 100.5, height: 18, zIndex: 6, background: '#f4f6fa', fontFamily: FONT, fontSize: 13, lineHeight: '18px', color: '#25292e', whiteSpace: 'nowrap' }}>
             <span style={{ position: 'absolute', left: 1.5 }}>회사 일정 {3 + plans.length}건 반영</span>
-          </div>
+          </div>}
           {/* AI 핵심 요약: 다시 계산한 문구 */}
           <div style={{ position: 'absolute', left: 404, top: 446, width: 672, height: 84, zIndex: 6, background: '#f8f6ff', fontFamily: FONT }}>
             <div style={{ position: 'absolute', left: 1, top: 2, fontSize: 20, fontWeight: 700, lineHeight: '30px', color: '#1f2329', whiteSpace: 'nowrap', letterSpacing: -0.2 }}>
@@ -188,7 +198,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
               )}
             </div>
             <div style={{ position: 'absolute', left: 1, top: 39, width: 660, fontSize: 13, lineHeight: '21px', color: '#3d4148' }}>
-              직접 넣은 일정 {plans.length}건({plans.slice(0, 2).map((p) => p.title).join(', ')}{plans.length > 2 ? ' 등' : ''})을 반영해 다시 계산했어요. OEM 대금 1억 3,200만 원과 3월 원금 상환은 그대로 들어 있고, {MSHORT[c.low]} 잔액이 {won(c.bal[c.low])}으로 가장 낮아요.
+              {[kbWon ? '선정된 K-뷰티론 2회차 1억 3,200만 원(1월 입금)' : '', has ? `직접 넣은 일정 ${plans.length}건(${plans.slice(0, 2).map((p) => p.title).join(', ')}${plans.length > 2 ? ' 등' : ''})` : ''].filter(Boolean).join('과 ')}을 반영해 다시 계산했어요. OEM 대금 1억 3,200만 원과 3월 원금 상환은 그대로 들어 있고, {MSHORT[c.low]} 잔액이 {won(c.bal[c.low])}으로 가장 낮아요.
             </div>
           </div>
           <div style={{ position: 'absolute', left: 1095, top: 434, width: 190, height: 42, zIndex: 6, background: '#fff', fontFamily: FONT, display: 'flex', alignItems: 'baseline', gap: 14, whiteSpace: 'nowrap' }}>
@@ -221,8 +231,8 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
               );
             })}
             <line x1={72} x2={976} y1={y(MIN)} y2={y(MIN)} stroke="#c9453a" strokeWidth={1.2} strokeDasharray="5 4" />
-            {loanOn && <polyline points={c.loan.map((v, i) => `${px(i)},${y(v)}`).join(' ')} fill="none" stroke="#6b4fd0" strokeWidth={2} strokeDasharray="6 5" />}
-            {loanOn && c.loan.map((v, i) => i > 0 && <circle key={i} cx={px(i)} cy={y(v)} r={3.2} fill="#6b4fd0" />)}
+            {loanLine && <polyline points={c.loan.map((v, i) => `${px(i)},${y(v)}`).join(' ')} fill="none" stroke="#6b4fd0" strokeWidth={2} strokeDasharray="6 5" />}
+            {loanLine && c.loan.map((v, i) => i > 0 && <circle key={i} cx={px(i)} cy={y(v)} r={3.2} fill="#6b4fd0" />)}
             <polyline points={c.bal.map((v, i) => `${px(i)},${y(v)}`).join(' ')} fill="none" stroke="#3b5fd9" strokeWidth={2.5} strokeLinejoin="round" />
             {c.bal.map((v, i) => <circle key={i} cx={px(i)} cy={y(v)} r={4.3} fill="#fff" stroke={v < MIN ? '#c9453a' : '#3b5fd9'} strokeWidth={2} />)}
             {NI.map((i) => {
@@ -230,6 +240,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
               const row0 = n > 6 ? i % 2 : 0; // 12개월은 칸이 좁아 이웃 달 표시를 위아래로 엇갈린다
               const chips: [string, string, string][] = [];
               if (b) chips.push(b);
+              if (kbWon && i === 1) chips.push(['K-뷰티론 입금', '#3659b3', '#e8effe']);
               if (a.length) chips.push([(a[0].title.length > 9 ? `${a[0].title.slice(0, 9)}…` : a[0].title) + (a.length > 1 ? ` 외 ${a.length - 1}` : ''), '#2f5bea', '#e8efff']);
               return chips.map((ch, k) => {
                 const w = Math.max(46, [...ch[0]].reduce((a, ch1) => a + (ch1 === ' ' ? 2.8 : ch1 === '·' || ch1 === '…' ? 5 : ch1.charCodeAt(0) < 128 ? 6.6 : 10), 0) + 13);
@@ -253,7 +264,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
         </>
       )}
 
-      {has && (
+      {show && (
         <>
           {/* 회사 일정 목록: 넣은 일정이 날짜순으로 끼어든다 */}
           <div ref={list} className="djl-plan-list" style={{ position: 'absolute', left: 905, top: 1111, width: 458, height: 153, zIndex: 6, background: '#fff', overflowY: 'auto', fontFamily: FONT }}>

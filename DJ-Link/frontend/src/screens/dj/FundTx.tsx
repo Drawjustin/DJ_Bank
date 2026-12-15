@@ -201,3 +201,54 @@ export function FundRec({ img, imgH, kbDone, go }: { img: string; imgH: number; 
     </>
   );
 }
+
+/** 자금 비서(13-2) 사후 관리: K-뷰티론 2회차가 선정 완료되면 '챙겨야 할 일'과 '관리 중인 사업'에 새 줄이 날짜 · 사업 순서에 맞게 끼어든다.
+ *  원래 줄은 그림을 잘라 그대로 옮기고, 새 줄만 직접 그린다. 다섯 줄 높이를 넘으면 목록 안에서 스크롤한다. */
+const A_TOP = 594, B_TOP = 600, ROWH = 54;
+export function FundAfter({ img, imgH }: { img: string; imgH: number }) {
+  const slice = (x: number, w: number, top: number, h: number): React.CSSProperties => ({
+    position: 'relative', width: w, height: h, flex: 'none',
+    backgroundImage: `url(${img})`, backgroundSize: `${1440 - CX}px ${imgH}px`, backgroundPosition: `${-(x - CX)}px ${-(top - CY)}px`, backgroundRepeat: 'no-repeat',
+  });
+  const pill = (c: string, bg: string, fs = 12): React.CSSProperties => ({ display: 'inline-block', height: fs === 12 ? 18 : 15, padding: '0 5px', borderRadius: 4, background: bg, color: c, fontSize: fs === 12 ? 12 : 10, fontWeight: 700, lineHeight: fs === 12 ? '18px' : '15px', whiteSpace: 'nowrap' });
+  const kpi = (left: number, big: string, sub: string) => (
+    <div style={{ position: 'absolute', left, top: 419, width: 200, height: 66, zIndex: 6, background: '#fff', fontFamily: FONT_T, pointerEvents: 'none' }}>
+      <div style={{ fontSize: 26, fontWeight: 700, lineHeight: '39px', color: '#1d1e1f', marginTop: 2 }}>{big}</div>
+      {sub && <div style={{ fontSize: 12, lineHeight: '18px', color: '#6b6e6f', marginTop: 4 }}>{sub}</div>}
+    </div>
+  );
+  // 챙겨야 할 일: 원래 5줄 (D-9 12.15 다음에 새 줄)
+  const aRows = [0, 'new', 1, 2, 3, 4] as const;
+  // 관리 중인 사업: K-뷰티론 1회차 다음에 2회차
+  const bRows = [0, 1, 2, 3, 'new', 4] as const;
+  return (
+    <>
+      {kpi(399, '6건', '보조금 2 · 현물 1 · 융자 3')}
+      <div style={{ position: 'absolute', left: 652, top: 419, width: 60, height: 41, zIndex: 6, background: '#fff', fontFamily: FONT_T, fontSize: 26, fontWeight: 700, lineHeight: '39px', color: '#1b1e1e', pointerEvents: 'none' }}><div style={{ marginTop: 2 }}>4건</div></div>
+      {/* 챙겨야 할 일 */}
+      <div className="djl-plan-list" style={{ position: 'absolute', left: 382, top: A_TOP, width: 571, height: ROWH * 5, zIndex: 6, background: '#fff', overflowY: 'auto', fontFamily: FONT_T }}>
+        {aRows.map((r) => r === 'new' ? (
+          <div key="new" style={{ position: 'relative', height: ROWH, flex: 'none', borderBottom: '1px solid #eeeff0', boxSizing: 'border-box', margin: '0 18px', background: '#fff' }}>
+            <span style={{ ...pill('#844a10', '#fff4e6'), position: 'absolute', left: 413 - 400, top: 15 }}>D-16</span>
+            <span style={{ position: 'absolute', left: 465 - 400, top: 13, fontSize: 12, lineHeight: '18px', color: '#6c6e6f' }}>12.22</span>
+            <span style={{ position: 'absolute', left: 509 - 400, top: 6, fontSize: 13, fontWeight: 500, lineHeight: '19.5px', color: '#1a1d1c', whiteSpace: 'nowrap' }}>K-뷰티론 2회차 대출 약정 · 실행</span>
+            <span style={{ position: 'absolute', left: 509 - 400, top: 27, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f', whiteSpace: 'nowrap' }}>중소벤처기업진흥공단 · 1억 3,200만 원 · 실행되면 자금 예측에 입금 반영</span>
+            <span style={{ position: 'absolute', left: 844 - 400, top: 12, height: 27, boxSizing: 'border-box', padding: '0 12px', border: '1px solid #e4e4e4', borderRadius: 6, fontSize: 12, fontWeight: 500, lineHeight: '25px', color: '#1d1f1e', whiteSpace: 'nowrap' }}>약정 안내</span>
+          </div>
+        ) : <div key={r} style={slice(382, 571, A_TOP + ROWH * r, ROWH)} />)}
+      </div>
+      {/* 관리 중인 사업 */}
+      <div className="djl-plan-list" style={{ position: 'absolute', left: 954, top: B_TOP - 4, width: 426, height: ROWH * 5, zIndex: 6, background: '#fff', overflowY: 'auto', fontFamily: FONT_T }}>
+        {bRows.map((r) => r === 'new' ? (
+          <div key="new" style={{ position: 'relative', height: ROWH, flex: 'none', background: '#fff' }}>
+            <span style={{ position: 'absolute', left: 977 - 954, top: 8, fontSize: 13, fontWeight: 500, lineHeight: '19.5px', color: '#1c1e1d', whiteSpace: 'nowrap' }}>K-뷰티론 2회차 (1억 3,200만)</span>
+            <span style={{ ...pill('#3659b3', '#e8effe', 10), position: 'absolute', left: 982 - 954 - 5, top: 30 }}>융자</span>
+            <span style={{ position: 'absolute', left: 1141 - 954, top: 30, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f', whiteSpace: 'nowrap' }}>약정 · 실행 대기</span>
+            <span style={{ ...pill('#7f4b14', '#fff4e8', 10), position: 'absolute', right: 1381 - 1356, top: 10 }}>약정 12.22 · D-16</span>
+          </div>
+        ) : <div key={r} style={slice(954, 426, B_TOP - 4 + ROWH * r, ROWH)} />)}
+      </div>
+    </>
+  );
+}
+const FONT_T = "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif";

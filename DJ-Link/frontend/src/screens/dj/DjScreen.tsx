@@ -17,7 +17,7 @@ import { TOURS, TourLayer, type TourKind } from './Tour';
 import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
-import FundTx, { FundRec } from './FundTx';
+import FundTx, { FundAfter, FundRec } from './FundTx';
 import CompanyEdit from './CompanyEdit';
 import FundPlan from './FundPlan';
 import TextLayer, { type TextItem } from './TextLayer';
@@ -619,7 +619,8 @@ export default function DjScreen() {
         )}
         {def.code === '05' && <CompanyEdit on={[0, 1, 2, 3, 4, 5].map((k) => checks[k] ?? !!extra.checks?.[k]?.on)} />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
-        {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} />}
+        {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} kbWon={kb2raw === 'won'} />}
+        {def.code === '13-2' && kb2raw === 'won' && <FundAfter img={img} imgH={H - CY} />}
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
