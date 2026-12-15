@@ -50,6 +50,24 @@ const FAV_CARDS = [
 ];
 /** 오늘 (정책자금 찾기와 같은 기준: 공고 데이터 기준일보다 이르면 그날로) */
 const FAV_TODAY = (() => { const d = new Date(); const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return t < '2026-11-14' ? '2026-11-14' : t; })();
+/** 신청 현황 통계(09-5): K-뷰티론 2회차의 실제 신청 상태에 따라 바뀌는 글자. 키는 '원래 글자@줄 높이' */
+const statsRepl = (st: string | null): Record<string, string> => {
+  if (st === 'won') return {
+    '8,500만 원 확보@444': '2억 1,700만 원 확보', '6건 중 5건 선정 · 선정률 83%@480': '7건 중 6건 선정 · 선정률 86%',
+    'K-뷰티론 2회차@444': '신시장진출지원자금', '남은 한도 2억 3,000만 원 · OEM 발주서로 신청 가능@479': '중진공 · 수출 첫걸음 기업 · 최대 10억 원',
+    '4억 원@700': '5억 3,200만 원', '올해 7,000만 원 · 융자 · 보증 4건@749': '올해 2억 200만 원 · 융자 · 보증 5건',
+    '80% 15건 중 12건@703': '81%|16건 중 13건', '15건 중 12건 선정 · 올해 83%@750': '16건 중 13건 선정 · 올해 86%',
+    '80%@939': '81%', '12건 · 52%@1051': '13건 · 54%', '8건 · 35%@1099': '8건 · 33%', '8,500만@1012': '',
+    '정책자금 4 / 4 · 100%@1187': '정책자금 5 / 5 · 100%', '3 / 3건@1288': '4 / 4건',
+    '(주)탐라코스랩의 신청 이력 23건을 분석했어요@358': '(주)탐라코스랩의 신청 이력 24건을 분석했어요', '2024~2026 총 23건 · 미선정 포함@856': '2024~2026 총 24건 · 미선정 포함',
+  };
+  if (st === 'draft' || st === 'done' || st === 'review') return {
+    '8건@700': '9건', '작성 4 · 접수 3 · 심사 1@750': st === 'draft' ? '작성 5 · 접수 3 · 심사 1' : st === 'done' ? '작성 4 · 접수 4 · 심사 1' : '작성 4 · 접수 3 · 심사 2',
+    '진행 중 8건 결과 대기@870': '진행 중 9건 결과 대기', '12건 · 52%@1051': '12건 · 50%', '8건 · 35%@1099': '9건 · 38%', '100% 2건@1288': '100% 3건', '(주)탐라코스랩의 신청 이력 23건을 분석했어요@358': '(주)탐라코스랩의 신청 이력 24건을 분석했어요', '2024~2026 총 23건 · 미선정 포함@856': '2024~2026 총 24건 · 미선정 포함',
+    '남은 한도 2억 3,000만 원 · OEM 발주서로 신청 가능@479': st === 'draft' ? '신청서 작성 중 · 신청 준비에서 이어서 작성해요' : st === 'done' ? '접수 완료 · 심사 결과를 기다리고 있어요' : '심사 중 · 결과가 나오면 자금 비서에 반영돼요',
+  };
+  return {};
+};
 const FAV_SORTS = [['d', '마감일순'], ['r', '최신순'], ['v', '조회순']] as const;
 type FavSort = (typeof FAV_SORTS)[number][0];
 const FAV_BTN = [1260, 265, 121, 33] as const;
@@ -492,7 +510,10 @@ export default function DjScreen() {
     return { cards, at, rank, shown, closed, hiddenAt, none: order.length === 0, moved: order.length < cards.length || order.some((ci, k) => ci !== k), mv, which, end: Math.max(cur, order.length < cards.length ? lastEnd : cur) };
   })() : null;
   const hotShown = fav ? hot.filter((t) => !fav.hiddenAt(t[1] + t[3] / 2) && !(t[0] > 1100 && t[0] < 1200 && (() => { const ci = fav.which(t[1] + t[3] / 2); return ci >= 0 && fav.closed[ci]; })())).map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
-  const textItems0 = TEXT[imgKey(img)] && def.code === '12' && !consented() ? TEXT[imgKey(img)].filter((it) => !it.t.startsWith('AI 맞춤 추천에서도')) : TEXT[imgKey(img)];
+  const sRepl = def.code === '09-5' ? statsRepl(kb2raw) : {};
+  const sKey = (it: TextItem) => `${it.t}@${Math.round(it.y)}`;
+  const sItems = def.code === '09-5' && TEXT[imgKey(img)] ? TEXT[imgKey(img)].filter((it) => sKey(it) in sRepl) : [];
+  const textItems0 = def.code === '09-5' && TEXT[imgKey(img)] ? TEXT[imgKey(img)].filter((it) => !(sKey(it) in sRepl)) : TEXT[imgKey(img)] && def.code === '12' && !consented() ? TEXT[imgKey(img)].filter((it) => !it.t.startsWith('AI 맞춤 추천에서도')) : TEXT[imgKey(img)];
   const textItems = textItems0 && fav ? TEXT[imgKey(img)].filter((it) => {
     // 원래 자리로 먼저 거른다: 검색에서 빠진 카드 · 상태와 버튼 글자(실제 신청 상태에 맞춰 따로 그림)
     const ci = fav.which(it.y + it.h / 2);
@@ -610,6 +631,26 @@ export default function DjScreen() {
         )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} decoding="sync" style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
+        {/* 신청 현황 통계: K-뷰티론 2회차 상태에 맞춰 숫자 · 문구를 바꿔 그린다 */}
+        {def.code === '09-5' && kb2raw === 'won' && (
+          // 2026 막대: 정책자금 7,000만 + 2회차 1억 3,200만, 보조금 1,500만 (1억 = 60.6px)
+          <div style={{ position: 'absolute', left: 884, top: 932, width: 64, height: 157, zIndex: 5, pointerEvents: 'none' }}>
+            <div style={{ position: 'absolute', left: -8, top: 0, width: 80, textAlign: 'center', fontSize: 15, fontWeight: 700, lineHeight: '22px', color: '#131517', background: '#fff' }}>2억 1,700만</div>
+            <div style={{ position: 'absolute', left: 0, top: 25.5, width: 64, height: 9.1, background: '#694ee6', borderRadius: '4px 4px 0 0' }} />
+            <div style={{ position: 'absolute', left: 0, top: 34.6, width: 64, height: 122.4, background: '#2e5ce9' }} />
+          </div>
+        )}
+        {sItems.map((it) => {
+          const v = sRepl[sKey(it)];
+          if (!v) return null; // 막대가 새로 덮는 자리
+          const [a, b] = v.split('|');
+          const fg = (it as TextItem & { c2?: string }).c2 || it.c || '#1d1e1f', bg = (it as TextItem & { bg2?: string }).bg2 || it.bg || '#fff';
+          return (
+            <div key={sKey(it)} style={{ position: 'absolute', left: it.x - 2, top: it.y, minWidth: it.w + 6, height: it.h, zIndex: 5, background: bg, color: fg, fontSize: it.fs, fontWeight: (it.fw ?? 400) as number, lineHeight: `${it.h}px`, whiteSpace: 'nowrap', paddingLeft: 2, paddingRight: 4, boxSizing: 'border-box', fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif", userSelect: 'text' }}>
+              {a}{b && <span style={{ marginLeft: 8, fontSize: 13, fontWeight: 400, color: '#6b6e6f' }}>{b}</span>}
+            </div>
+          );
+        })}
         {def.code === '12' && !consented() && (
           // 동의 전에는 AI 맞춤 추천 결과가 없으니 '우리 회사에 맞는 공고로 나왔어요' 문구를 감춘다
           <div style={{ position: 'absolute', left: 620, top: 489, width: 330, height: 24, zIndex: 5, background: '#fff', pointerEvents: 'none' }} />
