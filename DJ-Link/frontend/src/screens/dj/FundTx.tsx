@@ -71,9 +71,10 @@ const UNTAGGED = [
   { id: 102, d: '2026-11-14', who: '한국화학융합시험연구원 (가상)', acct: 'DJ Bank 사업비 계좌', inn: 0, out: 220000, rec: ['jq', '시험성적서 추가 발급'], why: 'JQ 인증 시험성적서를 한 부 더 받은 비용이에요' },
   { id: 103, d: '2026-11-07', who: '디자인스튜디오 온 (가상)', acct: '법인카드 (신한)', inn: 0, out: 880000, rec: ['kb', '용기·단상자 디자인'], why: '단상자 디자인 수정 비용이에요' },
 ];
-const SHORT: Record<string, [string, string, string]> = {
-  kb: ['K-뷰티론', '#375ab6', '#e8f0ff'], kb2: ['K-뷰티론 2회차', '#375ab6', '#e8f0ff'], ex: ['수출물류', '#844c11', '#fff4e6'],
-  jq: ['JQ 인증', '#237e57', '#e5f7ec'], pp: ['판판셀러', '#5a43c9', '#f1effd'], jj: ['육성자금', '#0c777c', '#e0f5f5'],
+/** 꼬리표 칩: 이름 · 글자색 · 바탕색 · 점 색 (그림 속 자동 꼬리표와 같은 색) */
+const SHORT: Record<string, [string, string, string, string]> = {
+  kb: ['K-뷰티론', '#375ab6', '#e7f0fd', '#2d5be7'], kb2: ['K-뷰티론 2회차', '#375ab6', '#e7f0fd', '#7b93f2'], ex: ['수출물류', '#844c11', '#fff4e6', '#984804'],
+  jq: ['JQ 인증', '#1d7a4f', '#e5f7ec', '#138e57'], pp: ['판판셀러', '#5a43c9', '#f1effd', '#664ee6'], jj: ['육성자금', '#0c6f77', '#e0f5f5', '#007e88'],
 };
 const load = (): Record<number, Pick> => {
   try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { return {}; }
@@ -196,19 +197,21 @@ export default function FundTx({ img, imgH, note, notice, kbWon = false }: { img
       <div className="djl-plan-list" style={{ position: 'absolute', left: X0, top: ROW0, width: X1 - X0, height: RH * 9, zIndex: 6, background: '#fff', overflowY: rows.length + gMan.length > 9 ? 'auto' : 'hidden' }}>
         <div style={{ height: RH * (rows.length + gMan.length) }} />
         {gMan.map((m) => {
-          const [gl, c, bg] = SHORT[m.gk] ?? ['', '#596474', '#eef1f5'];
+          const [gl, c, bg, dot] = SHORT[m.gk] ?? ['', '#596474', '#eef1f5', '#98a2b3'];
           const amt = (v: number, sign: string) => (v ? `${sign}${v.toLocaleString()}` : '');
           return (
-            <div key={`m${m.id}`} style={{ position: 'absolute', left: 0, top: RH * slotOf(`m${m.id}`), width: X1 - X0, height: RH, boxSizing: 'border-box', borderBottom: '1px solid #f0f1f3', background: '#fbfcff', fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif", whiteSpace: 'nowrap' }}>
-              <span style={{ position: 'absolute', left: 417 - X0, top: 13, fontSize: 13, color: '#686b6b' }}>{m.d.slice(5).replace('-', '.')}</span>
-              <span style={{ position: 'absolute', left: 475 - X0, top: 12, fontSize: 13, fontWeight: 500, color: '#1b1d1d', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.who}</span>
-              <span style={{ position: 'absolute', left: 690 - X0, top: 13, height: 20, padding: '0 6px', borderRadius: 4, background: bg, color: c, fontSize: 11.5, fontWeight: 700, lineHeight: '20px' }}>{gl} · {m.item}</span>
-              <span style={{ position: 'absolute', left: 915 - X0, top: 13, fontSize: 12, color: '#1d1d1d' }}>{m.acct}</span>
-              <span style={{ position: 'absolute', right: X1 - 1180, top: 12, fontSize: 13.5, fontWeight: 700, color: '#2e5ad5' }}>{amt(m.inn, '+')}</span>
-              <span style={{ position: 'absolute', right: X1 - 1266, top: 12, fontSize: 13.5, fontWeight: 700, color: '#1a1c1c' }}>{amt(m.out, '-')}</span>
-              <span style={{ position: 'absolute', left: 1283 - X0, top: 13, height: 19, padding: '0 6px', borderRadius: 4, background: '#eef1f5', color: '#596474', fontSize: 10.5, fontWeight: 700, lineHeight: '19px' }}>수동</span>
+            <div key={`m${m.id}`} style={{ position: 'absolute', left: 0, top: RH * slotOf(`m${m.id}`), width: X1 - X0, height: RH, boxSizing: 'border-box', borderBottom: '1px solid #f0f1f3', background: '#fff', fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif", whiteSpace: 'nowrap' }}>
+              <span style={{ position: 'absolute', left: 417 - X0, top: 7, lineHeight: '20px', fontSize: 13.5, color: '#686b6b' }}>{m.d.slice(5).replace('-', '.')}</span>
+              <span style={{ position: 'absolute', left: 475 - X0, top: 7, lineHeight: '20px', fontSize: 13, fontWeight: 500, color: '#1b1d1d', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.who}</span>
+              <span style={{ position: 'absolute', left: 675 - X0, top: 6, height: 22, boxSizing: 'border-box', padding: '0 8.5px 0 8px', borderRadius: 6, background: bg, color: c, fontSize: 11.5, fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 7, height: 7, borderRadius: '50%', background: dot, flex: 'none' }} />{gl} · {m.item}
+              </span>
+              <span style={{ position: 'absolute', left: 915 - X0, top: 8, lineHeight: '18px', fontSize: 12, color: '#1d1d1d' }}>{m.acct}</span>
+              <span style={{ position: 'absolute', right: X1 - 1180, top: 7, lineHeight: '20px', fontSize: 13.5, fontWeight: 700, color: '#2e5ad5' }}>{amt(m.inn, '+')}</span>
+              <span style={{ position: 'absolute', right: X1 - 1266, top: 7, lineHeight: '20px', fontSize: 13.5, fontWeight: 700, color: '#1a1c1c' }}>{amt(m.out, '-')}</span>
+              <span style={{ position: 'absolute', left: 1279 - X0, top: 7.5, height: 19, padding: '0 6px', borderRadius: 4, background: '#eef1f5', color: '#596474', fontSize: 10.5, fontWeight: 700, lineHeight: '19px' }}>수동</span>
               <span role="button" title="정산 장부에서 빼기" onClick={() => { saveMan(man.filter((x) => x.id !== m.id)); note('직접 넣은 거래를 정산 장부에서 뺐어요.'); }}
-                style={{ position: 'absolute', left: 1318 - X0, top: 11, width: 22, height: 22, borderRadius: 6, border: '1px solid #d0d5dd', boxSizing: 'border-box', textAlign: 'center', lineHeight: '20px', fontSize: 13, color: '#6b7280', cursor: 'pointer', background: '#fff' }}>×</span>
+                style={{ position: 'absolute', left: 1318 - X0, top: 6, width: 22, height: 22, borderRadius: 6, border: '1px solid #d0d5dd', boxSizing: 'border-box', textAlign: 'center', lineHeight: '20px', fontSize: 13, color: '#6b7280', cursor: 'pointer', background: '#fff' }}>×</span>
             </div>
           );
         })}
