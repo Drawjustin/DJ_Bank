@@ -2,6 +2,7 @@ import { useState } from 'react';
 import TextLayer, { type TextItem } from './TextLayer';
 import recText from './text/s13.json';
 import rowText from './text/s13_1.json';
+import afterText from './text/s13_2.json';
 
 /** 자금 비서 · 정책자금 거래내역(13-1): 확인 필요 거래의 [확인]/[제외] 고르기와 '확인 필요만' 거르기.
  *  표의 각 줄은 바탕만 화면 이미지에서 잘라 쓰고, 글자는 줄마다 실제 글자(TextLayer, text/s13_1.json의 g: row0~8)로 그린다. (좌표는 1440 틀 기준) */
@@ -210,11 +211,18 @@ export function FundRec({ img, imgH, kbDone, go }: { img: string; imgH: number; 
 /** 자금 비서(13-2) 사후 관리: K-뷰티론 2회차가 선정 완료되면 '챙겨야 할 일'과 '관리 중인 사업'에 새 줄이 날짜 · 사업 순서에 맞게 끼어든다.
  *  원래 줄은 그림을 잘라 그대로 옮기고, 새 줄만 직접 그린다. 다섯 줄 높이를 넘으면 목록 안에서 스크롤한다. */
 const A_TOP = 594, B_TOP = 600, ROWH = 54;
-export function FundAfter({ img, imgH }: { img: string; imgH: number }) {
+export function FundAfter({ img, imgH, notice, note, go }: { img: string; imgH: number; notice: (k: string) => void; note: (m: string) => void; go: (c: string) => void }) {
+  // 옮긴 줄 위의 버튼도 원래처럼 동작한다 (챙겨야 할 일: 오른쪽 버튼, 관리 중인 사업: 줄 → 거래내역)
+  const aAct: (() => void)[] = [() => notice('docs-jq'), () => notice('extend'), () => notice('report'), () => note('청년 4명 고용 유지를 확인했어요.'), () => notice('repay')];
   const slice = (x: number, w: number, top: number, h: number): React.CSSProperties => ({
     position: 'relative', width: w, height: h, flex: 'none',
     backgroundImage: `url(${img})`, backgroundSize: `${1440 - CX}px ${imgH}px`, backgroundPosition: `${-(x - CX)}px ${-(top - CY)}px`, backgroundRepeat: 'no-repeat',
   });
+  /** 그림에서 옮겨 온 줄에도 같은 자리의 실제 글자를 얹는다 (드래그 · 복사) */
+  const rowTx = (x0: number, x1: number, top: number) => {
+    const items = (afterText as TextItem[]).filter((it) => !it.g && it.x >= x0 && it.x < x1 && it.y + it.h / 2 >= top && it.y + it.h / 2 < top + ROWH);
+    return items.length ? <TextLayer items={items} dx={-x0} dy={-top} /> : null;
+  };
   const pill = (c: string, bg: string, fs = 12): React.CSSProperties => ({ display: 'inline-block', height: fs === 12 ? 18 : 15, padding: '0 5px', borderRadius: 4, background: bg, color: c, fontSize: fs === 12 ? 12 : 10, fontWeight: 700, lineHeight: fs === 12 ? '18px' : '15px', whiteSpace: 'nowrap' });
   const kpi = (left: number, big: string, sub: string) => (
     <div style={{ position: 'absolute', left, top: 419, width: 200, height: 66, zIndex: 6, background: '#fff', fontFamily: FONT_T, pointerEvents: 'none' }}>
@@ -238,9 +246,9 @@ export function FundAfter({ img, imgH }: { img: string; imgH: number }) {
             <span style={{ position: 'absolute', left: 465 - 400, top: 13, fontSize: 12, lineHeight: '18px', color: '#6c6e6f' }}>12.22</span>
             <span style={{ position: 'absolute', left: 509 - 400, top: 6, fontSize: 13, fontWeight: 500, lineHeight: '19.5px', color: '#1a1d1c', whiteSpace: 'nowrap' }}>K-뷰티론 2회차 대출 약정 · 실행</span>
             <span style={{ position: 'absolute', left: 509 - 400, top: 27, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f', whiteSpace: 'nowrap' }}>중소벤처기업진흥공단 · 1억 3,200만 원 · 실행되면 자금 예측에 입금 반영</span>
-            <span style={{ position: 'absolute', left: 844 - 400, top: 12, height: 27, boxSizing: 'border-box', padding: '0 12px', border: '1px solid #e4e4e4', borderRadius: 6, fontSize: 12, fontWeight: 500, lineHeight: '25px', color: '#1d1f1e', whiteSpace: 'nowrap' }}>약정 안내</span>
+            <span role="button" onClick={() => note('12.22까지 중소벤처기업진흥공단과 대출 약정을 맺으면 대출금이 실행되고, 실행되면 거래내역과 자금 예측에 바로 반영돼요.')} style={{ cursor: 'pointer', position: 'absolute', left: 844 - 400, top: 12, height: 27, boxSizing: 'border-box', padding: '0 12px', border: '1px solid #e4e4e4', borderRadius: 6, fontSize: 12, fontWeight: 500, lineHeight: '25px', color: '#1d1f1e', whiteSpace: 'nowrap' }}>약정 안내</span>
           </div>
-        ) : <div key={r} style={slice(382, 571, A_TOP + ROWH * r, ROWH)} />)}
+        ) : <div key={r} style={slice(382, 571, A_TOP + ROWH * r, ROWH)}>{rowTx(382, 953, A_TOP + ROWH * r)}<div role="button" onClick={aAct[r]} style={{ position: 'absolute', left: 834 - 382, top: 12, width: 100, height: 28, zIndex: 5, cursor: 'pointer' }} /></div>)}
       </div>
       {/* 관리 중인 사업 */}
       <div className="djl-plan-list" style={{ position: 'absolute', left: 954, top: B_TOP - 4, width: 426, height: ROWH * 5, zIndex: 6, background: '#fff', overflowY: 'auto', fontFamily: FONT_T }}>
@@ -251,9 +259,51 @@ export function FundAfter({ img, imgH }: { img: string; imgH: number }) {
             <span style={{ position: 'absolute', left: 1141 - 954, top: 30, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f', whiteSpace: 'nowrap' }}>약정 · 실행 대기</span>
             <span style={{ ...pill('#7f4b14', '#fff4e8', 10), position: 'absolute', right: 1381 - 1356, top: 10 }}>약정 12.22 · D-16</span>
           </div>
-        ) : <div key={r} style={slice(954, 426, B_TOP - 4 + ROWH * r, ROWH)} />)}
+        ) : <div key={r} onClick={() => { if (!window.getSelection()?.toString()) go('13-1'); }} style={{ ...slice(954, 426, B_TOP - 4 + ROWH * r, ROWH), cursor: 'pointer' }}>{rowTx(954, 1380, B_TOP - 4 + ROWH * r)}</div>)}
       </div>
     </>
   );
 }
 const FONT_T = "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif";
+
+/** 사후 관리(13-2) [집행내역서 초안 만들기]: 수출물류 지원사업의 협약 정보 · 항목별 집행 · 증빙 상태를 엑셀에서 바로 열리는 CSV로 내려받는다 */
+export function AfterDoc({ note }: { note: (m: string) => void }) {
+  const make = () => {
+    const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const row = (...c: (string | number)[]) => c.map(q).join(',');
+    const lines = [
+      row('사업비 집행내역서 (초안)'),
+      row('작성일', '2026-12-06', '작성', 'DJ Bank 자금 비서 · ERP 거래 기준 자동 작성'),
+      '',
+      row('사업명', '[제주] 2026년 해외 수출물류 네트워크 지원사업'),
+      row('수행기관', '제주특별자치도경제통상진흥원'),
+      row('기업명', '(주)탐라코스랩'),
+      row('협약 사업비', 20000000, '보조금', 14000000, '자부담 (30%)', 6000000),
+      row('집행 기한', '2026-12-31', '사업 기간 연장(협약 변경) 검토 중'),
+      '',
+      row('사업비 항목', '협약 예산', '집행액', '집행률', '잔액', '집행 기한', '상태'),
+      row('국제특송비 (샘플)', 3000000, 2100000, '70%', 900000, '2026-12-31', '정상'),
+      row('해외 창고료 (미국)', 9000000, 0, '0%', 9000000, '2026-12-31', '미집행'),
+      row('국제 운임비', 6000000, 0, '0%', 6000000, '2026-12-31', '미집행'),
+      row('수출 선적 물류비', 2000000, 0, '0%', 2000000, '2026-12-31', '미집행'),
+      row('합계', 20000000, 2100000, '11%', 17900000, '', ''),
+      '',
+      row('집행 상세 (ERP 연동 거래)'),
+      row('날짜', '거래처', '항목', '금액', '결제 수단', '증빙', '비고'),
+      row('2026-10-30', '글로벌특송(주) (가상)', '국제특송비 (샘플)', 420000, '법인카드 (신한)', '카드 매출전표', '꼬리표 확인 필요'),
+      row('', '그 외 집행분', '국제특송비 (샘플)', 1680000, '', '확인 필요', 'ERP 매입 거래에서 증빙을 연결해 주세요'),
+      '',
+      row('자부담 집행 확인', '630,000원 / 6,000,000원', '집행액의 30%가 자부담으로 쓰였는지 계좌 출금으로 확인'),
+      row('정산 서류', '증빙 2 / 2건 준비', '사업 종료 후 협약서 기한 내 제출'),
+      row('유의 사항', '12.31까지 1,790만 원을 쓰지 못하면 미집행분 보조금(약 1,253만 원)은 반납 대상'),
+      row('', '이 파일은 초안이에요. 제출 전에 수행기관 양식과 금액 · 증빙을 꼭 맞춰 보세요.'),
+    ];
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = '집행내역서 초안_수출물류 네트워크_2026-12.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    note(`${a.download} 파일을 내려받았어요. 엑셀에서 열어 금액 · 증빙을 확인해 주세요.`);
+  };
+  return <div role="button" aria-label="집행내역서 초안 만들기" onClick={make} style={{ position: 'absolute', left: 1085, top: 1220, width: 140, height: 30, zIndex: 7, cursor: 'pointer' }} />;
+}

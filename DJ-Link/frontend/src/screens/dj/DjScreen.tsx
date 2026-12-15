@@ -17,7 +17,7 @@ import { TOURS, TourLayer, type TourKind } from './Tour';
 import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
-import FundTx, { FundAfter, FundRec } from './FundTx';
+import FundTx, { AfterDoc, FundAfter, FundRec } from './FundTx';
 import CompanyEdit from './CompanyEdit';
 import FundPlan from './FundPlan';
 import TextLayer, { type TextItem } from './TextLayer';
@@ -42,11 +42,11 @@ const KB10 = { top: 870, cut: 260.5 };
 const CAL_TOP = 1175;
 /** 관심 공고(10) 카드: 그림 속 자리(top · 높이)와 정렬 값(등록일 · 조회수). 그림은 마감일순 */
 const FAV_CARDS = [
-  { id: 'tokyo', p: '127706', title: [[72, 597, 30.8], [98, 194, 27.8]] as [number, number, number][], top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
-  { id: 'export', p: '127678', title: [[72.25, 406, 27]] as [number, number, number][], top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
-  { id: 'kb', p: '118786', title: [[72, 381, 27]] as [number, number, number][], top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
-  { id: 'loan', p: '126927', title: [[72, 346, 27]] as [number, number, number][], top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
-  { id: 'jeju', p: '125335', title: [[72, 427, 27]] as [number, number, number][], top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
+  { id: 'tokyo', q: '2027년 일본 도쿄 뷰티월드 재팬 전시회 beautyworld Japan Tokyo 2027 한국관 참가기업 모집 공고 대한무역투자진흥공사 KOTRA 해외 전시 보조금 지원 사업 부스 장치비', p: '127706', title: [[72, 597, 30.8], [98, 194, 27.8]] as [number, number, number][], top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
+  { id: 'export', q: '2026년 K-뷰티 수출 거점 육성사업 참여기업 모집 공고 경북IT융합산업기술원 판로 지원 보조금 지원 사업 팝업 스토어 수출상담회', p: '127678', title: [[72.25, 406, 27]] as [number, number, number][], top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
+  { id: 'kb', q: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 중소벤처기업진흥공단 융자 발주서 생산 자금', p: '118786', title: [[72, 381, 27]] as [number, number, number][], top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
+  { id: 'loan', q: '2026년 중소기업 정책자금 융자계획 변경 공고 중소벤처기업진흥공단 융자 이차보전', p: '126927', title: [[72, 346, 27]] as [number, number, number][], top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
+  { id: 'jeju', q: '[제주] 2026년 중소기업육성자금 융자지원계획 변경 공고 제주특별자치도경제통상진흥원 정책자금 융자 이차보전 시설 경영안정자금 금리', p: '125335', title: [[72, 427, 27]] as [number, number, number][], top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
 ];
 const FAV_SORTS = [['d', '마감일순'], ['r', '최신순'], ['v', '조회순']] as const;
 type FavSort = (typeof FAV_SORTS)[number][0];
@@ -230,6 +230,7 @@ export default function DjScreen() {
   const [openDrop, setOpenDrop] = useState<number | null>(null);
   const [favSort, setFavSort] = useState<FavSort>('d');
   const [favOpen, setFavOpen] = useState(false);
+  const [favQ, setFavQ] = useState('');
   const [showNav, setShowNav] = useState(() => localStorage.getItem(NAV_KEY) === '1');
   const [guide, setGuide] = useState<string | null>(null);
   const [tour, setTour] = useState<{ kind: TourKind; i: number } | null>(null);
@@ -469,26 +470,32 @@ export default function DjScreen() {
     let gone = 0;
     const cards = FAV_CARDS.filter((c) => { if (kbGone && c.kb) { gone = KB10.cut - 0.5; return false; } return true; })
       .map((c, i, a) => ({ ...c, top: gone && i >= a.findIndex((x) => x.top > KB10.top) && c.top > KB10.top ? c.top - gone : c.top }));
-    const order = cards.map((_, i) => i);
+    // 검색어: 띄어쓰기로 나눈 말이 모두 들어 있는 공고만 남긴다 (공고명 · 기관명 · 분야)
+    const words = favQ.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = cards.map((c) => words.every((w) => c.q.toLowerCase().includes(w)));
+    const order = cards.map((_, i) => i).filter((i) => shown[i]);
     if (favSort === 'r') order.sort((a, b) => (cards[b].rg > cards[a].rg ? 1 : cards[b].rg < cards[a].rg ? -1 : 0));
     if (favSort === 'v') order.sort((a, b) => cards[b].v - cards[a].v);
     const at: number[] = [], rank: number[] = [];
     let cur = cards[0].top;
     order.forEach((ci, k) => { at[ci] = cur; rank[ci] = k + 1; cur += cards[ci].h + 16; });
+    const lastEnd = cards[cards.length - 1].top + cards[cards.length - 1].h + 16;
     const which = (y: number) => cards.findIndex((c) => y >= c.top - 8 && y < c.top + c.h + 8);
     const mv = (y: number, h = 0) => { const ci = which(y + h / 2); return ci < 0 ? y : y - cards[ci].top + at[ci]; };
-    return { cards, at, rank, moved: order.some((ci, k) => ci !== k), mv, which, end: cur };
+    const hiddenAt = (y: number) => { const ci = which(y); return ci >= 0 && !shown[ci]; };
+    return { cards, at, rank, shown, hiddenAt, none: order.length === 0, moved: order.length < cards.length || order.some((ci, k) => ci !== k), mv, which, end: Math.max(cur, order.length < cards.length ? lastEnd : cur) };
   })() : null;
-  const hotShown = fav ? hot.map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
+  const hotShown = fav ? hot.filter((t) => !fav.hiddenAt(t[1] + t[3] / 2)).map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
   const textItems0 = TEXT[imgKey(img)] && def.code === '12' && !consented() ? TEXT[imgKey(img)].filter((it) => !it.t.startsWith('AI 맞춤 추천에서도')) : TEXT[imgKey(img)];
-  const textItems = textItems0 && fav ? TEXT[imgKey(img)].map((it) => {
+  const textItems = textItems0 && fav ? TEXT[imgKey(img)].filter((it) => {
+    // 원래 자리로 먼저 거른다: 검색에서 빠진 카드 · 상태와 버튼 글자(실제 신청 상태에 맞춰 따로 그림)
+    const ci = fav.which(it.y + it.h / 2);
+    if (ci >= 0 && !fav.shown[ci]) return false;
+    return !(ci >= 0 && (fav.cards[ci].id === 'kb' || fav.cards[ci].id === 'loan') && ['심사중', '접수 완료', '신청 현황 보기'].includes(it.t));
+  }).map((it) => {
     const ci = fav.which(it.y + it.h / 2);
     if (ci >= 0 && /^\d$/.test(it.t) && it.x < 440 && it.y - fav.cards[ci].top < 40) return { ...it, t: String(fav.rank[ci]), y: fav.at[ci] + 27.4, h: 25.5, w: 11, fw: 700, c: '#ffffff', bg: '#6b4de7' };
     return ci >= 0 ? { ...it, y: fav.mv(it.y, it.h) } : it;
-  }).filter((it) => {
-    // 상태 · 버튼 글자는 실제 신청 상태에 맞춰 따로 그린다
-    const ci = fav.which(it.y + it.h / 2);
-    return !(ci >= 0 && (fav.cards[ci].id === 'kb' || fav.cards[ci].id === 'loan') && ['심사중', '접수 완료', '신청 현황 보기'].includes(it.t));
   }) : textItems0;
   /** 관심 공고 카드의 신청 상태: K-뷰티론 2회차는 신청 준비 · 신청 현황에서 바꾼 상태를 따라가고, 신청하지 않은 공고에는 상태를 붙이지 않는다 */
   const favState = kb2raw === 'won' ? '선정 완료' : kb2raw === 'review' ? '심사중' : kb2raw === 'done' ? '접수 완료' : kb2raw === 'draft' ? '작성중' : '';
@@ -602,7 +609,12 @@ export default function DjScreen() {
         {fav?.moved && (
           <>
             <div style={{ position: 'absolute', left: CX, top: fav.cards[0].top - 4, width: 1440 - CX, height: fav.end - fav.cards[0].top, zIndex: 1, background: '#fff' }} />
-            {fav.cards.map((c, i) => (
+            {fav.none && (
+              <div style={{ position: 'absolute', left: 381, top: fav.cards[0].top, width: 1000, height: 120, zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #e8e9ec', borderRadius: 12, boxSizing: 'border-box', fontSize: 15, color: '#6b7280', background: '#fff' }}>
+                ‘{favQ}’에 맞는 관심 공고가 없어요. 다른 말로 찾아보세요.
+              </div>
+            )}
+            {fav.cards.map((c, i) => fav.shown[i] && (
               <div key={`fav${i}`} style={{ position: 'absolute', left: CX, top: fav.at[i] - 3, width: 1440 - CX, height: c.h + 6, overflow: 'hidden', zIndex: 1 }}>
                 <img src={img} alt="" draggable={false} style={{ position: 'absolute', left: 0, top: -(c.top - 3 - CY), width: 1440 - CX, height: H - CY, maxWidth: 'none' }} />
               </div>
@@ -611,6 +623,7 @@ export default function DjScreen() {
         )}
         {!(live && refH) && !coded && textItems && <TextLayer key={imgKey(img)} items={textItems} />}
         {fav && fav.cards.map((c, i) => {
+          if (!fav.shown[i]) return null;
           const dy = fav.at[i] - c.top;
           return (
             <div key={`ti${c.id}`}>
@@ -625,7 +638,7 @@ export default function DjScreen() {
           );
         })}
         {fav && fav.cards.map((c, i) => {
-          if (c.id !== 'kb' && c.id !== 'loan') return null;
+          if ((c.id !== 'kb' && c.id !== 'loan') || !fav.shown[i]) return null;
           const dy = fav.at[i] - c.top;
           const bx = c.id === 'kb' ? 657 : 708, state = c.id === 'kb' ? favState : '', btn = c.id === 'kb' ? favBtn : '신청 시작';
           return (
@@ -637,6 +650,12 @@ export default function DjScreen() {
             </div>
           );
         })}
+        {fav && (
+          // 관심 공고 검색: 입력하는 대로 카드를 거른다
+          <input value={favQ} onChange={(e) => setFavQ(e.target.value)} aria-label="관심 공고 검색 (공고명이나 기관명)" spellCheck={false}
+            onKeyDown={(e) => { if (e.key === 'Escape') setFavQ(''); }}
+            style={{ position: 'absolute', left: 986, top: 266, width: 250, height: 32, zIndex: 6, border: 'none', outline: 'none', boxSizing: 'border-box', padding: '0 10px 0 4px', borderRadius: 6, fontSize: 13, color: '#1f2329', fontFamily: 'inherit', background: favQ ? '#f4f6fa' : 'transparent' }} />
+        )}
         {fav && (
           <div style={{ position: 'absolute', left: FAV_BTN[0], top: FAV_BTN[1], width: FAV_BTN[2], zIndex: 8 }}>
             <div role="button" aria-haspopup="listbox" aria-expanded={favOpen} onClick={() => setFavOpen((o) => !o)} style={{ height: FAV_BTN[3], boxSizing: 'border-box', border: '1px solid #e3e4e6', borderRadius: 8, background: '#fff', boxShadow: '0 0 0 2px #fff', display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px 0 16px', fontSize: 14, color: '#232323', cursor: 'pointer', whiteSpace: 'nowrap' }}>
@@ -656,7 +675,8 @@ export default function DjScreen() {
         {def.code === '05' && <CompanyEdit on={[0, 1, 2, 3, 4, 5].map((k) => checks[k] ?? !!extra.checks?.[k]?.on)} />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
         {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} kbWon={kb2raw === 'won'} />}
-        {def.code === '13-2' && kb2raw === 'won' && <FundAfter img={img} imgH={H - CY} />}
+        {def.code === '13-2' && kb2raw === 'won' && <FundAfter img={img} imgH={H - CY} notice={(k) => sui.run('NOTICE', k)} note={(m) => sui.run('NOTE', m)} go={go} />}
+        {def.code === '13-2' && <AfterDoc note={(m) => sui.run('NOTE', m)} />}
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} kbWon={kb2raw === 'won'} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
