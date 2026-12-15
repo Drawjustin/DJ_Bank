@@ -38,6 +38,8 @@ const KBS = 'djlink.dj.kbSave';
 const kbSaved = () => sessionStorage.getItem(KBS) === '1';
 /** 관심 공고(10)에서 K-뷰티론 카드(프레임 y 870~1131)를 뺀 그림 */
 const KB10 = { top: 870, cut: 260.5 };
+/** 홈 달력 영역이 시작하는 높이 (이 위는 모든 달력 화면이 같다) */
+const CAL_TOP = 1175;
 /** 관심 공고(10) 카드: 그림 속 자리(top · 높이)와 정렬 값(등록일 · 조회수). 그림은 마감일순 */
 const FAV_CARDS = [
   { id: 'tokyo', top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
@@ -212,6 +214,7 @@ export default function DjScreen() {
   // 지금 보여주는 화면: 새 화면 그림이 다 그려질 준비가 되면 바꾼다
   const [shown, setShown] = useState(code);
   const [view, setView] = useState('');
+  const [calFade, setCalFade] = useState<{ img: string; h: number; k: number } | null>(null);
   const [layer, setLayer] = useState(0);
   const [fade, setFade] = useState(1);
   const [menu, setMenu] = useState(false);
@@ -511,7 +514,13 @@ export default function DjScreen() {
     else if (type === 'LAYER') setLayer(Number(dest));
     else if (type === 'VIEW') {
       const v = HOME_VIEWS[dest] ? dest : '';
-      load(v ? HOME_VIEWS[v].img : HOME_BASE.img).then(() => setView(v));
+      if (v === view) return;
+      const from = hv ? { img: hv.img, h: hv.h, k: Date.now() } : null;
+      load(v ? HOME_VIEWS[v].img : HOME_BASE.img).then(() => {
+        // 달력 아래만 바뀌므로, 바뀌기 전 그림을 그 부분만 잠깐 위에 얹어 부드럽게 사라지게 한다 (빈 틈 · 번쩍임 없이)
+        if (from) { setCalFade(from); window.setTimeout(() => setCalFade((f) => (f && f.k === from.k ? null : f)), 260); }
+        setView(v);
+      });
     }
   };
   /** 시연 상태를 모두 지우고 홈으로 (로그인과 DJ Bank 첫 팝업 본 기록은 남긴다) */
@@ -647,6 +656,11 @@ export default function DjScreen() {
             <div style={{ position: 'absolute', left: 510, top: 184, width: 11, height: 20, zIndex: 5, background: '#f1effd', color: '#584b9f', fontSize: 15, fontWeight: 700, lineHeight: '20px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
             <div style={{ position: 'absolute', left: 423.5, top: 271, width: 10, height: 21, zIndex: 5, background: '#202329', color: '#fff', fontSize: 15, fontWeight: 700, lineHeight: '21px', textAlign: 'center', pointerEvents: 'none' }}>4</div>
           </>
+        )}
+        {hv && calFade && (
+          <div key={calFade.k} style={{ position: 'absolute', left: CX, top: CAL_TOP, width: 1440 - CX, height: Math.max(calFade.h, H) - CAL_TOP, overflow: 'hidden', zIndex: 4, pointerEvents: 'none', background: calFade.h < H ? undefined : '#fff', animation: 'djl-calfade .24s ease-out forwards' }}>
+            <img src={calFade.img} alt="" draggable={false} decoding="sync" style={{ position: 'absolute', left: 0, top: -(CAL_TOP - CY), width: 1440 - CX, height: calFade.h - CY, maxWidth: 'none' }} />
+          </div>
         )}
         {hv && layer > 0 && (
           <img src={BANNER.imgs[layer]} alt="" draggable={false} style={{ position: 'absolute', left: BANNER.rect[0], top: BANNER.rect[1], width: BANNER.rect[2], height: BANNER.rect[3], zIndex: 2 }} />

@@ -18,3 +18,4 @@ img, svg { display: block; max-width: 100%; }
 [role='button'] { cursor: pointer; }
 @keyframes djl-pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes djl-spin { to { transform: rotate(360deg); } }
+@keyframes djl-calfade { from { opacity: 1; } to { opacity: 0; } }
