@@ -114,7 +114,8 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
   const short = MIN - c.bal[c.low];
 
   // 그래프 눈금
-  const all = [...c.bal, ...(loanOn ? c.loan : []), ...c.inn, ...c.out];
+  // 눈금은 K-뷰티론 선을 켜든 끄든 같게 둔다 (스위치를 바꿔도 점선만 나타나고 사라지게)
+  const all = [...c.bal, ...c.loan, ...c.inn, ...c.out];
   const lo = Math.min(0, Math.floor(Math.min(...all) / 10000));
   const hi = Math.max(3, Math.ceil(Math.max(...all) / 10000));
   const OX = 381, OY = 688;
@@ -170,7 +171,8 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
         </>
       )}
 
-      {(has || !loanOn) && (
+      {/* 앞으로 6개월 자금 흐름: 스위치를 켜든 끄든 늘 같은 그래프를 그려, 바뀌는 것(점선)만 바뀌게 한다 */}
+      {(
         <>
           {/* 앞으로 6개월 자금 흐름: 다시 그린 그래프 */}
           <svg width={988} height={284} viewBox="6 0 988 284" style={{ position: 'absolute', left: OX + 6, top: OY, zIndex: 6, background: '#fff', fontFamily: FONT }}>
@@ -248,7 +250,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
             <div style={{ marginTop: 4, fontSize: 13, color: '#6c6e6f' }}>넣으면 자금 예측에 바로 반영돼요.</div>
             <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {PRESETS.map((p) => (
-                <button key={p.label} type="button" onClick={() => setForm({ m: p.m, title: p.title, amt: String(p.amt), dir: p.dir })}
+                <button key={p.label} type="button" aria-pressed={form.title === p.title} onClick={() => setForm(form.title === p.title ? { m: 3, title: '', amt: '', dir: 'out' } : { m: p.m, title: p.title, amt: String(p.amt), dir: p.dir })}
                   style={{ height: 30, padding: '0 11px', borderRadius: 999, border: '1px solid #dfe2e8', background: form.title === p.title ? '#e8efff' : '#fff', color: form.title === p.title ? '#2f5bea' : '#4a4f57', fontSize: 12.5, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit' }}>{p.label}</button>
               ))}
             </div>

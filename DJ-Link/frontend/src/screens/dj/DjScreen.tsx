@@ -38,6 +38,17 @@ const KBS = 'djlink.dj.kbSave';
 const kbSaved = () => sessionStorage.getItem(KBS) === '1';
 /** 관심 공고(10)에서 K-뷰티론 카드(프레임 y 870~1131)를 뺀 그림 */
 const KB10 = { top: 870, cut: 260.5 };
+/** 관심 공고(10) 카드: 그림 속 자리(top · 높이)와 정렬 값(등록일 · 조회수). 그림은 마감일순 */
+const FAV_CARDS = [
+  { top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
+  { top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
+  { top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
+  { top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
+  { top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
+];
+const FAV_SORTS = [['d', '마감일순'], ['r', '최신순'], ['v', '조회순']] as const;
+type FavSort = (typeof FAV_SORTS)[number][0];
+const FAV_BTN = [1260, 265, 121, 33] as const;
 /** 챗봇 안 링크(참고 프로토타입 주소) → 이 앱 화면 */
 const BOT_LINK: [RegExp, string][] = [[/^#policy/, '01'], [/^#status/, '09'], [/^#interest/, '10'], [/^#ai-p-consent/, '04'], [/^#ai-p-result/, '06'], [/^#apply-/, '12'], [/^#p-/, '03']];
 
@@ -214,6 +225,8 @@ export default function DjScreen() {
   const [drops, setDrops] = useState<Record<number, string>>({});
   const [dropText, setDropText] = useState<Record<number, string>>({});
   const [openDrop, setOpenDrop] = useState<number | null>(null);
+  const [favSort, setFavSort] = useState<FavSort>('d');
+  const [favOpen, setFavOpen] = useState(false);
   const [showNav, setShowNav] = useState(() => localStorage.getItem(NAV_KEY) === '1');
   const [guide, setGuide] = useState<string | null>(null);
   const [tour, setTour] = useState<{ kind: TourKind; i: number } | null>(null);
@@ -440,6 +453,27 @@ export default function DjScreen() {
   const hot = (live && refH || coded ? [] : hv ? [...hv.hot, ...BANNER_HOT[layer]] : kbGone
     ? def.hot.filter(([, y, , h]) => y + h / 2 < KB10.top || y + h / 2 >= KB10.top + KB10.cut).map((t): HotSpec => (t[1] >= KB10.top + KB10.cut ? [t[0], t[1] - KB10.cut, t[2], t[3], t[4], t[5]] : t))
     : def.hot).filter(([x, y, w, h]) => x + w / 2 >= CX && y + h / 2 >= CY);
+  // 관심 공고 정렬: 카드 그림을 잘라 새 순서로 쌓고, 글자 · 버튼 자리도 같이 옮긴다. 번호는 새 순서로 다시 매긴다
+  const fav = def.code === '10' ? (() => {
+    let gone = 0;
+    const cards = FAV_CARDS.filter((c) => { if (kbGone && c.kb) { gone = KB10.cut - 0.5; return false; } return true; })
+      .map((c, i, a) => ({ ...c, top: gone && i >= a.findIndex((x) => x.top > KB10.top) && c.top > KB10.top ? c.top - gone : c.top }));
+    const order = cards.map((_, i) => i);
+    if (favSort === 'r') order.sort((a, b) => (cards[b].rg > cards[a].rg ? 1 : cards[b].rg < cards[a].rg ? -1 : 0));
+    if (favSort === 'v') order.sort((a, b) => cards[b].v - cards[a].v);
+    const at: number[] = [], rank: number[] = [];
+    let cur = cards[0].top;
+    order.forEach((ci, k) => { at[ci] = cur; rank[ci] = k + 1; cur += cards[ci].h + 16; });
+    const which = (y: number) => cards.findIndex((c) => y >= c.top - 8 && y < c.top + c.h + 8);
+    const mv = (y: number, h = 0) => { const ci = which(y + h / 2); return ci < 0 ? y : y - cards[ci].top + at[ci]; };
+    return { cards, at, rank, moved: order.some((ci, k) => ci !== k), mv, which, end: cur };
+  })() : null;
+  const hotShown = fav ? hot.map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
+  const textItems = TEXT[imgKey(img)] && fav ? TEXT[imgKey(img)].map((it) => {
+    const ci = fav.which(it.y + it.h / 2);
+    if (ci >= 0 && /^\d$/.test(it.t) && it.x < 440 && it.y - fav.cards[ci].top < 40) return { ...it, t: String(fav.rank[ci]), y: fav.at[ci] + 27.4, h: 25.5, w: 11, fw: 700, c: '#ffffff', bg: '#6b4de7' };
+    return ci >= 0 ? { ...it, y: fav.mv(it.y, it.h) } : it;
+  }) : TEXT[imgKey(img)];
   const setKb = (on: boolean) => {
     sessionStorage.setItem(KBS, on ? '1' : '0');
     try {
@@ -536,7 +570,33 @@ export default function DjScreen() {
         )}
         {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} decoding="sync" style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
-        {!(live && refH) && !coded && TEXT[imgKey(img)] && <TextLayer key={imgKey(img)} items={TEXT[imgKey(img)]} />}
+        {fav?.moved && (
+          <>
+            <div style={{ position: 'absolute', left: CX, top: fav.cards[0].top - 4, width: 1440 - CX, height: fav.end - fav.cards[0].top, zIndex: 1, background: '#fff' }} />
+            {fav.cards.map((c, i) => (
+              <div key={`fav${i}`} style={{ position: 'absolute', left: CX, top: fav.at[i] - 3, width: 1440 - CX, height: c.h + 6, overflow: 'hidden', zIndex: 1 }}>
+                <img src={img} alt="" draggable={false} style={{ position: 'absolute', left: 0, top: -(c.top - 3 - CY), width: 1440 - CX, height: H - CY, maxWidth: 'none' }} />
+              </div>
+            ))}
+          </>
+        )}
+        {!(live && refH) && !coded && textItems && <TextLayer key={imgKey(img)} items={textItems} />}
+        {fav && (
+          <div style={{ position: 'absolute', left: FAV_BTN[0], top: FAV_BTN[1], width: FAV_BTN[2], zIndex: 8 }}>
+            <div role="button" aria-haspopup="listbox" aria-expanded={favOpen} onClick={() => setFavOpen((o) => !o)} style={{ height: FAV_BTN[3], boxSizing: 'border-box', border: '1px solid #e3e4e6', borderRadius: 8, background: '#fff', boxShadow: '0 0 0 2px #fff', display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px 0 16px', fontSize: 14, color: '#232323', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              <svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><path d="M3.5 1.5v10M1 4l2.5-2.5L6 4M8.5 11.5v-10M6 9l2.5 2.5L11 9" fill="none" stroke="#445d99" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <span style={{ flex: 1 }}>{FAV_SORTS.find((x) => x[0] === favSort)![1]}</span>
+              <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" style={{ transform: favOpen ? 'rotate(180deg)' : undefined }}><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="#555" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </div>
+            {favOpen && (
+              <div role="listbox" aria-label="정렬" style={{ marginTop: 4, background: '#fff', border: '1px solid #dfe2e8', borderRadius: 8, boxShadow: '0 8px 24px rgba(0,0,0,0.12)', padding: 4 }}>
+                {FAV_SORTS.map(([k, label]) => (
+                  <div key={k} role="option" aria-selected={favSort === k} onClick={() => { setFavSort(k); setFavOpen(false); }} style={{ padding: '8px 12px', fontSize: 14, borderRadius: 6, cursor: 'pointer', whiteSpace: 'nowrap', color: favSort === k ? '#2f5bea' : '#1f2329', fontWeight: favSort === k ? 700 : 400, background: favSort === k ? '#eef2ff' : undefined }}>{label}</div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {def.code === '05' && <CompanyEdit on={[0, 1, 2, 3, 4, 5].map((k) => checks[k] ?? !!extra.checks?.[k]?.on)} />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
         {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} />}
@@ -570,7 +630,7 @@ export default function DjScreen() {
         {hv && layer > 0 && (
           <img src={BANNER.imgs[layer]} alt="" draggable={false} style={{ position: 'absolute', left: BANNER.rect[0], top: BANNER.rect[1], width: BANNER.rect[2], height: BANNER.rect[3], zIndex: 2 }} />
         )}
-        {hot.map((h, i) => (
+        {hotShown.map((h, i) => (
           <Spot key={`${def.code}${view}${layer}-${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />
         ))}
         {/* 체크박스 · 라디오 · 선택 상자 · 입력칸: 누르면 실제처럼 바뀐다 */}
