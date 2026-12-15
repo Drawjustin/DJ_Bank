@@ -1521,7 +1521,7 @@ function listView() {
 function dueText(p) { const d = dl(p); return p.st === '접수중' ? (d === null ? period(p) : d < 0 ? '마감' : d === 0 ? '오늘 마감' : 'D-' + d) : p.st === '상시' ? '상시 접수' : p.st === '접수예정' ? '접수 예정' : ''; }
 function listTable(rows) {
   return '<div class="tbl"><table class="ltable"><caption class="sr-only">공고 목록</caption><thead><tr><th scope="col">구분</th><th scope="col">공고명</th><th scope="col">지원 금액</th><th scope="col">마감</th><th scope="col">지역</th></tr></thead><tbody>' +
-    rows.map((p) => { const al = amtLabel(p); return '<tr><td class="k">' + (p.k === 'p' ? '정책자금' : '보조금') + '</td><td class="t"><a href="#p-' + num(p) + '">' + esc(p.t) + '</a><small>' + esc(p.ag || p.org) + '</small></td><td class="a' + (al ? '' : ' none') + '">' + esc(al || '') + '</td><td class="d">' + esc(dueText(p)) + '</td><td class="r">' + esc(reName(p.re)) + '</td></tr>'; }).join('') +
+    rows.map((p) => { const al = amtLabel(p); return '<tr><td class="k">' + (p.k === 'p' ? '정책자금' : '보조금') + '</td><td class="t"><a href="#p-' + num(p) + '">' + esc(p.t) + '</a><small>' + esc(p.ag || p.org) + '</small></td><td class="a' + (al ? '' : ' none') + '">' + esc(al || '공고문 확인') + '</td><td class="d">' + esc(dueText(p)) + '</td><td class="r">' + esc(reName(p.re)) + '</td></tr>'; }).join('') +
     '</tbody></table></div>';
 }
 function detailView(p) {
