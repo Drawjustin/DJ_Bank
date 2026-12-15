@@ -26,6 +26,35 @@ const GROUPS: Group[] = [
   { k: 'pp', label: '판판셀러', x: 820, w: 91, dot: '#664ee6', rows: [5], inn: 0, out: 33, outN: 1, innSub: '이용료 지원 사업이에요', leftSub: '입금된 지원금이 없어요' },
   { k: 'jj', label: '제주 육성자금', x: 919, w: 118, dot: '#007e88', rows: [6], inn: 0, out: 124, outN: 1, innSub: '대출금은 2025년에 받았어요', leftSub: '이자만 나가고 있어요' },
 ];
+/** 표의 거래 9건 (그림과 같은 내용). 엑셀 내려받기에 쓴다. 금액 단위는 원 */
+const TX: { d: string; who: string; tag: string; acct: string; inn: number; out: number; st: string }[] = [
+  { d: '2026-11-28', who: '국내 화장품 OEM사 (가상)', tag: 'K-뷰티론 · 위탁생산 대금', acct: 'DJ Bank 사업비 계좌', inn: 0, out: 35000000, st: '자동' },
+  { d: '2026-11-25', who: '중소벤처기업진흥공단', tag: 'K-뷰티론 · 대출금 입금', acct: 'DJ Bank 사업비 계좌', inn: 70000000, out: 0, st: '자동' },
+  { d: '2026-11-21', who: '제주패키징 (가상)', tag: 'K-뷰티론 · 용기·단상자', acct: '국민은행 · ERP 연동', inn: 0, out: 8800000, st: '' },
+  { d: '2026-11-18', who: '시험인증기관 (가상)', tag: 'JQ 인증 · 시험성적서', acct: '법인카드 (신한)', inn: 0, out: 650000, st: '자동' },
+  { d: '2026-11-12', who: '제주특별자치도경제통상진흥원', tag: 'JQ 인증 · 지원금 입금', acct: 'DJ Bank 사업비 계좌', inn: 1000000, out: 0, st: '자동' },
+  { d: '2026-11-10', who: '판판셀러 시스템 이용료', tag: '판판셀러 · 운영비', acct: 'DJ Bank 사업비 계좌', inn: 0, out: 330000, st: '확인함' },
+  { d: '2026-11-05', who: '제주은행 대출이자', tag: '육성자금 · 이자 납부', acct: 'DJ Bank 사업비 계좌', inn: 0, out: 1240000, st: '자동' },
+  { d: '2026-10-30', who: '글로벌특송(주) (가상)', tag: '수출물류 · 샘플 국제특송', acct: '법인카드 (신한)', inn: 0, out: 420000, st: '' },
+  { d: '2026-10-21', who: '오피스몰 (가상)', tag: '', acct: '법인카드 (신한)', inn: 0, out: 214000, st: '' },
+];
+/** 지금 보이는 거래를 엑셀에서 바로 열리는 CSV(UTF-8 BOM)로 내려받는다 */
+const download = (ids: number[], pick: Record<number, Pick>, label: string) => {
+  const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const head = ['날짜', '내용', '꼬리표 (사업 · 항목)', '계좌·카드', '입금', '출금', '상태'];
+  const body = ids.map((i) => {
+    const t = TX[i]; const p = pick[i];
+    const st = PENDING.includes(i) ? (p === 'ok' ? '확인함' : p === 'out' ? '제외함' : '확인 필요') : t.st;
+    return [t.d, t.who, t.tag || (i === 8 ? '(꼬리표 제외 추천)' : ''), t.acct, t.inn || '', t.out || '', st].map(q).join(',');
+  });
+  const csv = '\uFEFF' + [head.map(q).join(','), ...body].join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `정책자금 거래내역_2026-12${label ? `_${label}` : ''}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return a.download;
+};
 const man = (v: number) => (v ? `${v.toLocaleString()}만 원` : '0원');
 
 type Pick = 'ok' | 'out';
@@ -111,6 +140,9 @@ export default function FundTx({ img, imgH, note, notice }: { img: string; imgH:
           <div style={{ position: 'absolute', top: 2, left: only ? 17 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 2px rgba(0,0,0,.2)', transition: 'left .15s' }} />
         </div>
       </div>
+      {/* 엑셀 내려받기: 지금 보고 있는 거래(사업 묶음 · 확인할 거래만 보기 반영)를 파일로 */}
+      <div role="button" aria-label="엑셀 내려받기" onClick={() => { const f = download(rows, pick, all ? '' : g.label); note(`${f} 파일을 내려받았어요. (${rows.length}건)`); }}
+        style={{ position: 'absolute', left: 1143, top: 1191, width: 90, height: 30, zIndex: 7, cursor: 'pointer' }} />
       {/* 표 */}
       <div style={{ position: 'absolute', left: X0, top: ROW0, width: X1 - X0, height: RH * 9, zIndex: 6, background: '#fff' }}>
         {rows.length === 0 && (
