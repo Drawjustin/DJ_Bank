@@ -61,7 +61,7 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
   const [, setTick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const st = sessionStorage.getItem(KB2);
-  const all = [...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => !hide.includes(a.id));
+  const all = [...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => a.id === 'kb2' || !hide.includes(a.id)); // K-뷰티론 2회차는 숨김 목록 대신 신청 상태로만 보인다 (삭제 후 다시 신청하면 다시 보이게)
   const list = filter ? all.filter((a) => a.stage === filter) : all;
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(page, pages);
@@ -72,10 +72,12 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
   useLayoutEffect(() => { if (box.current) onHeight(122 + box.current.offsetHeight); });
 
   const remove = (a: App) => {
-    const next = [...hide, a.id];
-    setHide(next);
-    sessionStorage.setItem(HIDE, JSON.stringify(next));
-    if (a.id === 'kb2') sessionStorage.removeItem(KB2);
+    if (a.id === 'kb2') { sessionStorage.removeItem(KB2); setTick((t) => t + 1); } // 신청 기록만 지운다: 다시 신청하면 처음(작성중)부터 다시 보인다
+    else {
+      const next = [...hide, a.id];
+      setHide(next);
+      sessionStorage.setItem(HIDE, JSON.stringify(next));
+    }
     setAsk(null);
     note('신청 현황 목록에서 삭제했어요.');
   };
