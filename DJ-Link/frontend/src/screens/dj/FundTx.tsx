@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import TextLayer, { type TextItem } from './TextLayer';
 import recText from './text/s13.json';
 import rowText from './text/s13_1.json';
@@ -40,14 +41,14 @@ const TX: { d: string; who: string; tag: string; acct: string; inn: number; out:
   { d: '2026-10-21', who: '오피스몰 (가상)', tag: '', acct: '법인카드 (신한)', inn: 0, out: 214000, st: '' },
 ];
 /** 지금 보이는 거래를 엑셀에서 바로 열리는 CSV(UTF-8 BOM)로 내려받는다 */
-const download = (ids: number[], pick: Record<number, Pick>, label: string) => {
+const download = (ids: number[], pick: Record<number, Pick>, label: string, man: Manual[] = []) => {
   const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const head = ['날짜', '내용', '꼬리표 (사업 · 항목)', '계좌·카드', '입금', '출금', '상태'];
   const body = ids.map((i) => {
     const t = TX[i]; const p = pick[i];
     const st = PENDING.includes(i) ? (p === 'ok' ? '확인함' : p === 'out' ? '제외함' : '확인 필요') : t.st;
     return [t.d, t.who, t.tag || (i === 8 ? '(꼬리표 제외 추천)' : ''), t.acct, t.inn || '', t.out || '', st].map(q).join(',');
-  });
+  }).concat(man.map((m) => [m.d, m.who, `${SHORT[m.gk]?.[0] ?? ''} · ${m.item}`, m.acct, m.inn || '', m.out || '', '수동 추가'].map(q).join(',')));
   const csv = '\uFEFF' + [head.map(q).join(','), ...body].join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
@@ -56,9 +57,24 @@ const download = (ids: number[], pick: Record<number, Pick>, label: string) => {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   return a.download;
 };
+const manW = (v: number) => (v ? `${Math.round(v).toLocaleString()}만 원` : '0원');
 const man = (v: number) => (v ? `${v.toLocaleString()}만 원` : '0원');
 
 type Pick = 'ok' | 'out';
+/** 정산 장부로 보내기: 자동 꼬리표가 놓친 거래를 직접 사업 · 항목에 붙여 정책자금 거래로 넣는다 (금액 단위는 원) */
+export type Manual = { id: number; d: string; who: string; item: string; acct: string; inn: number; out: number; gk: string };
+export const MANUAL_KEY = 'djlink.dj.txManual';
+export const loadManual = (): Manual[] => { try { const v = JSON.parse(sessionStorage.getItem(MANUAL_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+/** ERP에서 가져왔지만 꼬리표가 안 붙은 거래 (정산 장부로 보낼 후보). rec: 추천 사업 · 항목 */
+const UNTAGGED = [
+  { id: 101, d: '2026-11-26', who: '(주)제주항운 (가상)', acct: '국민은행 · ERP 연동', inn: 0, out: 1320000, rec: ['ex', '국내 운송비'], why: '수출 샘플을 제주항까지 옮긴 운송비예요' },
+  { id: 102, d: '2026-11-14', who: '한국화학융합시험연구원 (가상)', acct: 'DJ Bank 사업비 계좌', inn: 0, out: 220000, rec: ['jq', '시험성적서 추가 발급'], why: 'JQ 인증 시험성적서를 한 부 더 받은 비용이에요' },
+  { id: 103, d: '2026-11-07', who: '디자인스튜디오 온 (가상)', acct: '법인카드 (신한)', inn: 0, out: 880000, rec: ['kb', '용기·단상자 디자인'], why: '단상자 디자인 수정 비용이에요' },
+];
+const SHORT: Record<string, [string, string, string]> = {
+  kb: ['K-뷰티론', '#375ab6', '#e8f0ff'], kb2: ['K-뷰티론 2회차', '#375ab6', '#e8f0ff'], ex: ['수출물류', '#844c11', '#fff4e6'],
+  jq: ['JQ 인증', '#237e57', '#e5f7ec'], pp: ['판판셀러', '#5a43c9', '#f1effd'], jj: ['육성자금', '#0c777c', '#e0f5f5'],
+};
 const load = (): Record<number, Pick> => {
   try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { return {}; }
 };
@@ -76,6 +92,14 @@ export default function FundTx({ img, imgH, note, notice, kbWon = false }: { img
   const left = PENDING.filter((i) => !pick[i]).length;
   const gLeft = PENDING.filter((i) => g.rows.includes(i) && !pick[i]).length;
   const rows = g.rows.filter((i) => !only || (PENDING.includes(i) && !pick[i]));
+  const [man, setMan] = useState<Manual[]>(loadManual);
+  const saveMan = (n: Manual[]) => { setMan(n); sessionStorage.setItem(MANUAL_KEY, JSON.stringify(n)); };
+  const gMan = only ? [] : man.filter((m) => all || m.gk === g.k);
+  const [ledger, setLedger] = useState(false);
+  // 표 순서: 그림 속 거래와 직접 넣은 거래를 날짜 최신순으로 섞는다
+  const slots = [...rows.map((i) => ({ k: `r${i}`, d: TX[i].d, i, m: null as Manual | null })), ...gMan.map((m) => ({ k: `m${m.id}`, d: m.d, i: -1, m }))]
+    .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  const slotOf = (k: string) => slots.findIndex((x) => x.k === k);
 
   const choose = (i: number, v: Pick) => {
     const next = { ...pick, [i]: v };
@@ -118,11 +142,11 @@ export default function FundTx({ img, imgH, note, notice, kbWon = false }: { img
         })}
       </div>
       {/* 사업을 고르면 요약 카드도 그 사업 숫자로 바뀐다 */}
-      {!all && [
-        { x: 398, v: man(g.inn), c: g.inn ? '#2e5ad5' : '#98a2b3', s: g.innSub },
-        { x: 651, v: man(g.out), c: '#1a1d1e', s: `꼬리표 붙은 출금 ${g.outN}건` },
-        { x: 904, v: g.inn ? man(g.inn - g.out) : '-', c: g.inn ? '#178957' : '#98a2b3', s: g.leftSub },
-      ].map((b) => (
+      {!all && (() => { const mi = gMan.reduce((a, m) => a + m.inn, 0) / 1e4, mo = gMan.reduce((a, m) => a + m.out, 0) / 1e4; return [
+        { x: 398, v: manW(g.inn + mi), c: g.inn + mi ? '#2e5ad5' : '#98a2b3', s: g.innSub },
+        { x: 651, v: manW(g.out + mo), c: '#1a1d1e', s: `꼬리표 붙은 출금 ${g.outN + gMan.filter((m) => m.out).length}건` },
+        { x: 904, v: g.inn ? manW(g.inn + mi - g.out - mo) : '-', c: g.inn ? '#178957' : '#98a2b3', s: g.leftSub },
+      ]; })().map((b) => (
         <div key={b.x} style={{ position: 'absolute', left: b.x, top: 502, width: 216, height: 58, zIndex: 6, background: '#fff', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
           <div style={{ position: 'absolute', left: 1, top: 2, fontSize: 22, fontWeight: 700, lineHeight: '33px', color: b.c }}>{b.v}</div>
           <div style={{ position: 'absolute', left: 1, top: 38, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f' }}>{b.s}</div>
@@ -136,7 +160,7 @@ export default function FundTx({ img, imgH, note, notice, kbWon = false }: { img
       {/* 표 아래 건수 */}
       {!all && (
         <div style={{ position: 'absolute', left: 1040, top: 1126, width: 318, height: 22, zIndex: 6, background: '#fff', pointerEvents: 'none', textAlign: 'right', fontSize: 12, fontWeight: 500, lineHeight: '22px', color: '#3c5ba4', whiteSpace: 'nowrap' }}>
-          정책자금 관련 9건 중 {g.label} {g.rows.length}건
+          정책자금 관련 {9 + man.length}건 중 {g.label} {g.rows.length + gMan.length}건
         </div>
       )}
       {/* 확인 필요만 */}
@@ -147,18 +171,55 @@ export default function FundTx({ img, imgH, note, notice, kbWon = false }: { img
         </div>
       </div>
       {/* 엑셀 내려받기: 지금 보고 있는 거래(사업 묶음 · 확인할 거래만 보기 반영)를 파일로 */}
-      <div role="button" aria-label="엑셀 내려받기" onClick={() => { const f = download(rows, pick, all ? '' : g.label); note(`${f} 파일을 내려받았어요. (${rows.length}건)`); }}
+      <div role="button" aria-label="정산 장부로 보내기" onClick={() => setLedger(true)} style={{ position: 'absolute', left: 1243, top: 1191, width: 118, height: 30, zIndex: 7, cursor: 'pointer' }} />
+      {ledger && <LedgerDialog groups={GS.filter((x) => x.k !== 'all')} used={man.map((m) => m.id)} onClose={() => setLedger(false)}
+        onAdd={(m) => { saveMan([...man, m]); setLedger(false); note(`정산 장부에 1건을 추가했어요. '${SHORT[m.gk]?.[0] ?? ''} · ${m.item}' 꼬리표로 정책자금 거래에 들어갔어요.`); }} />}
+      {/* 직접 넣은 거래가 있으면 전체 요약 숫자 · 표 아래 건수도 다시 센다 */}
+      {man.length > 0 && all && [
+        { x: 398, v: manW(7100 + man.reduce((a, m) => a + m.inn, 0) / 1e4), c: '#2e5ad5', s: 'K-뷰티론 대출금 · JQ 지원금 2건' },
+        { x: 651, v: manW(4644 + man.reduce((a, m) => a + m.out, 0) / 1e4), c: '#1a1d1e', s: `꼬리표 붙은 출금 ${6 + man.filter((m) => m.out).length}건` },
+        { x: 904, v: manW(7100 - 4644 + man.reduce((a, m) => a + m.inn - m.out, 0) / 1e4), c: '#178957', s: '1~2월 OEM 대금에 쓸 예정' },
+      ].map((b) => (
+        <div key={`m${b.x}`} style={{ position: 'absolute', left: b.x, top: 502, width: 216, height: 58, zIndex: 6, background: '#fff', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+          <div style={{ position: 'absolute', left: 1, top: 2, fontSize: 22, fontWeight: 700, lineHeight: '33px', color: b.c }}>{b.v}</div>
+          <div style={{ position: 'absolute', left: 1, top: 38, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f' }}>{b.s}</div>
+        </div>
+      ))}
+      {man.length > 0 && all && (
+        <div style={{ position: 'absolute', left: 1040, top: 1133, width: 318, height: 28, zIndex: 6, background: '#fff', pointerEvents: 'none', textAlign: 'right', fontSize: 12, lineHeight: '22px', color: '#6c6e6f', whiteSpace: 'nowrap' }}>
+          최근 3개월 거래 52건 중 정책자금 관련 {9 + man.length}건 (직접 추가 {man.length}건)
+        </div>
+      )}
+      <div role="button" aria-label="엑셀 내려받기" onClick={() => { const f = download(rows, pick, all ? '' : g.label, gMan); note(`${f} 파일을 내려받았어요. (${rows.length + gMan.length}건)`); }}
         style={{ position: 'absolute', left: 1143, top: 1191, width: 90, height: 30, zIndex: 7, cursor: 'pointer' }} />
       {/* 표 */}
-      <div style={{ position: 'absolute', left: X0, top: ROW0, width: X1 - X0, height: RH * 9, zIndex: 6, background: '#fff' }}>
-        {rows.length === 0 && (
+      <div className="djl-plan-list" style={{ position: 'absolute', left: X0, top: ROW0, width: X1 - X0, height: RH * 9, zIndex: 6, background: '#fff', overflowY: rows.length + gMan.length > 9 ? 'auto' : 'hidden' }}>
+        <div style={{ height: RH * (rows.length + gMan.length) }} />
+        {gMan.map((m) => {
+          const [gl, c, bg] = SHORT[m.gk] ?? ['', '#596474', '#eef1f5'];
+          const amt = (v: number, sign: string) => (v ? `${sign}${v.toLocaleString()}` : '');
+          return (
+            <div key={`m${m.id}`} style={{ position: 'absolute', left: 0, top: RH * slotOf(`m${m.id}`), width: X1 - X0, height: RH, boxSizing: 'border-box', borderBottom: '1px solid #f0f1f3', background: '#fbfcff', fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif", whiteSpace: 'nowrap' }}>
+              <span style={{ position: 'absolute', left: 417 - X0, top: 13, fontSize: 13, color: '#686b6b' }}>{m.d.slice(5).replace('-', '.')}</span>
+              <span style={{ position: 'absolute', left: 475 - X0, top: 12, fontSize: 13, fontWeight: 500, color: '#1b1d1d', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.who}</span>
+              <span style={{ position: 'absolute', left: 690 - X0, top: 13, height: 20, padding: '0 6px', borderRadius: 4, background: bg, color: c, fontSize: 11.5, fontWeight: 700, lineHeight: '20px' }}>{gl} · {m.item}</span>
+              <span style={{ position: 'absolute', left: 915 - X0, top: 13, fontSize: 12, color: '#1d1d1d' }}>{m.acct}</span>
+              <span style={{ position: 'absolute', right: X1 - 1180, top: 12, fontSize: 13.5, fontWeight: 700, color: '#2e5ad5' }}>{amt(m.inn, '+')}</span>
+              <span style={{ position: 'absolute', right: X1 - 1266, top: 12, fontSize: 13.5, fontWeight: 700, color: '#1a1c1c' }}>{amt(m.out, '-')}</span>
+              <span style={{ position: 'absolute', left: 1283 - X0, top: 13, height: 19, padding: '0 6px', borderRadius: 4, background: '#eef1f5', color: '#596474', fontSize: 10.5, fontWeight: 700, lineHeight: '19px' }}>수동</span>
+              <span role="button" title="정산 장부에서 빼기" onClick={() => { saveMan(man.filter((x) => x.id !== m.id)); note('직접 넣은 거래를 정산 장부에서 뺐어요.'); }}
+                style={{ position: 'absolute', left: 1318 - X0, top: 11, width: 22, height: 22, borderRadius: 6, border: '1px solid #d0d5dd', boxSizing: 'border-box', textAlign: 'center', lineHeight: '20px', fontSize: 13, color: '#6b7280', cursor: 'pointer', background: '#fff' }}>×</span>
+            </div>
+          );
+        })}
+        {rows.length + gMan.length === 0 && (
           <div style={{ height: RH * 2, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: 14 }}>{g.k === 'kb2' ? 'K-뷰티론 2회차는 아직 거래가 없어요. 대출금이 실행되면 여기에 모여요.' : all ? '확인이 필요한 거래가 없어요.' : `${g.label}에는 확인이 필요한 거래가 없어요.`}</div>
         )}
         {rows.map((i, k) => {
           const p = pick[i];
           const need = PENDING.includes(i);
           return (
-            <div key={i} onClick={() => { if (!picking()) notice('tx'); }} style={{ position: 'absolute', left: 0, top: RH * k, width: X1 - X0, height: RH, cursor: 'pointer',
+            <div key={i} onClick={() => { if (!picking()) notice('tx'); }} style={{ position: 'absolute', left: 0, top: RH * slotOf(`r${i}`), width: X1 - X0, height: RH, cursor: 'pointer',
               backgroundImage: `url(${img})`, backgroundSize: `${1440 - CX}px ${imgH}px`, backgroundPosition: `${-(X0 - CX)}px ${-(ROW0 + RH * i - CY)}px`, backgroundRepeat: 'no-repeat' }}>
               <TextLayer items={rowText as TextItem[]} g={`row${i}`} dx={-X0} dy={-(ROW0 + RH * i)} />
               {need && p === 'out' && <div style={{ position: 'absolute', left: 0, top: 0, width: 860, height: RH - 2, zIndex: 5, background: 'rgba(255,255,255,.55)' }} />}
@@ -292,6 +353,8 @@ export function AfterDoc({ note }: { note: (m: string) => void }) {
       row('날짜', '거래처', '항목', '금액', '결제 수단', '증빙', '비고'),
       row('2026-10-30', '글로벌특송(주) (가상)', '국제특송비 (샘플)', 420000, '법인카드 (신한)', '카드 매출전표', '꼬리표 확인 필요'),
       row('', '그 외 집행분', '국제특송비 (샘플)', 1680000, '', '확인 필요', 'ERP 매입 거래에서 증빙을 연결해 주세요'),
+      // 정산 장부로 보내기로 직접 넣은 수출물류 거래
+      ...loadManual().filter((m) => m.gk === 'ex').map((m) => row(m.d, m.who, m.item, m.out || -m.inn, m.acct, '확인 필요', '정산 장부로 직접 추가 · 사업비 항목 확인')),
       '',
       row('자부담 집행 확인', '630,000원 / 6,000,000원', '집행액의 30%가 자부담으로 쓰였는지 계좌 출금으로 확인'),
       row('정산 서류', '증빙 2 / 2건 준비', '사업 종료 후 협약서 기한 내 제출'),
@@ -306,4 +369,72 @@ export function AfterDoc({ note }: { note: (m: string) => void }) {
     note(`${a.download} 파일을 내려받았어요. 엑셀에서 열어 금액 · 증빙을 확인해 주세요.`);
   };
   return <div role="button" aria-label="집행내역서 초안 만들기" onClick={make} style={{ position: 'absolute', left: 1085, top: 1220, width: 140, height: 30, zIndex: 7, cursor: 'pointer' }} />;
+}
+
+/** [정산 장부로 보내기] 창: 꼬리표가 안 붙은 ERP 거래를 고르거나 직접 입력해서, 어느 사업의 어떤 항목인지 붙여 정산 장부(정책자금 거래)로 넣는다 */
+function LedgerDialog({ groups, used, onClose, onAdd }: { groups: Group[]; used: number[]; onClose: () => void; onAdd: (m: Manual) => void }) {
+  const cands = UNTAGGED.filter((c) => !used.includes(c.id));
+  const [sel, setSel] = useState<number | 'new'>(cands[0]?.id ?? 'new');
+  const c0 = cands.find((c) => c.id === sel);
+  const [gk, setGk] = useState(c0?.rec[0] ?? groups[0]?.k ?? 'kb');
+  const [item, setItem] = useState(c0?.rec[1] ?? '');
+  const [f, setF] = useState({ d: '2026-12-05', who: '', acct: 'DJ Bank 사업비 계좌', amt: '', dir: 'out' as 'out' | 'in' });
+  const pickC = (id: number | 'new') => { setSel(id); const c = cands.find((x) => x.id === id); if (c) { setGk(c.rec[0]); setItem(c.rec[1]); } else setItem(''); };
+  const amt = Number(f.amt.replace(/[^\d]/g, '')) || 0;
+  const ok = item.trim() && (sel !== 'new' || (f.who.trim() && amt > 0 && /^\d{4}-\d{2}-\d{2}$/.test(f.d)));
+  const send = () => {
+    if (!ok) return;
+    if (sel === 'new') onAdd({ id: Date.now(), d: f.d, who: f.who.trim().slice(0, 30), item: item.trim().slice(0, 16), acct: f.acct, inn: f.dir === 'in' ? amt : 0, out: f.dir === 'out' ? amt : 0, gk });
+    else if (c0) onAdd({ id: c0.id, d: c0.d, who: c0.who, item: item.trim().slice(0, 16), acct: c0.acct, inn: c0.inn, out: c0.out, gk });
+  };
+  const FONT = "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif";
+  const inp: React.CSSProperties = { display: 'block', marginTop: 5, width: '100%', height: 36, boxSizing: 'border-box', padding: '0 10px', border: '1px solid #d0d5dd', borderRadius: 8, fontSize: 13.5, fontFamily: 'inherit', outline: 'none', background: '#fff' };
+  const lab: React.CSSProperties = { fontSize: 12.5, fontWeight: 700, color: '#374151' };
+  return createPortal(
+    <div style={{ position: 'fixed', inset: 0, zIndex: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(17,24,39,.25)', fontFamily: FONT }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-label="정산 장부로 보내기" style={{ width: 520, maxHeight: '86vh', overflowY: 'auto', boxSizing: 'border-box', background: '#fff', borderRadius: 14, border: '1px solid #dfe2e8', boxShadow: '0 16px 44px rgba(17,24,39,.22)', padding: '22px 24px 18px', color: '#1f2329' }}>
+        <div style={{ fontSize: 18, fontWeight: 700 }}>정산 장부로 보내기</div>
+        <div style={{ marginTop: 4, fontSize: 13, color: '#6c6e6f', lineHeight: 1.5 }}>자동 꼬리표가 놓친 거래를 골라 사업과 항목을 붙여 주세요. 정책자금 거래내역과 정산 장부에 함께 들어가요.</div>
+        <div style={{ marginTop: 14, ...lab }}>꼬리표가 없는 ERP 거래 {cands.length}건</div>
+        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {[...cands.map((c) => ({ k: c.id as number | 'new', t: c.who, s: `${c.d.slice(5).replace('-', '.')} · ${c.acct} · ${c.why}`, a: `-${c.out.toLocaleString()}원` })), { k: 'new' as const, t: '목록에 없는 거래 직접 입력', s: '현금 · 다른 계좌로 낸 비용도 넣을 수 있어요', a: '' }].map((r) => {
+            const on = sel === r.k;
+            return (
+              <div key={String(r.k)} role="radio" aria-checked={on} onClick={() => pickC(r.k)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 10, cursor: 'pointer', border: on ? '1.5px solid #2f5bea' : '1px solid #e4e7ec', background: on ? '#f5f8ff' : '#fff' }}>
+                <span style={{ flex: 'none', width: 16, height: 16, borderRadius: '50%', boxSizing: 'border-box', border: on ? '5px solid #2f5bea' : '1.5px solid #c5c9d1', background: '#fff' }} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700 }}>{r.t}</span>
+                  <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.s}</span>
+                </span>
+                {r.a && <span style={{ flex: 'none', fontSize: 13.5, fontWeight: 700 }}>{r.a}</span>}
+              </div>
+            );
+          })}
+        </div>
+        {sel === 'new' && (
+          <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: '130px 1fr', gap: 10 }}>
+            <label style={lab}>날짜<input type="date" value={f.d} onChange={(e) => setF({ ...f, d: e.target.value })} style={inp} /></label>
+            <label style={lab}>거래처 · 내용<input value={f.who} maxLength={30} placeholder="예: 제주항운 운송비" onChange={(e) => setF({ ...f, who: e.target.value })} style={inp} /></label>
+            <label style={lab}>금액 (원)<input value={f.amt} inputMode="numeric" placeholder="예: 330000" onChange={(e) => setF({ ...f, amt: e.target.value.replace(/[^\d]/g, '').slice(0, 11) })} style={inp} /></label>
+            <label style={lab}>계좌 · 카드<select value={f.acct} onChange={(e) => setF({ ...f, acct: e.target.value })} style={inp}>{['DJ Bank 사업비 계좌', '국민은행 · ERP 연동', '법인카드 (신한)', '현금'].map((a) => <option key={a}>{a}</option>)}</select></label>
+            <div style={{ gridColumn: '1 / 3', display: 'flex', gap: 8 }}>
+              {(['out', 'in'] as const).map((d) => (
+                <div key={d} role="radio" aria-checked={f.dir === d} onClick={() => setF({ ...f, dir: d })} style={{ flex: 1, height: 34, borderRadius: 8, border: f.dir === d ? '1.5px solid #2f5bea' : '1px solid #d0d5dd', background: f.dir === d ? '#f2f6ff' : '#fff', color: f.dir === d ? '#2f5bea' : '#4a4f57', fontSize: 13, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>{d === 'out' ? '출금 (사용)' : '입금 (지원금)'}</div>
+              ))}
+            </div>
+          </div>
+        )}
+        <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <label style={lab}>어느 사업인가요?<select value={gk} onChange={(e) => setGk(e.target.value)} style={inp}>{groups.map((x) => <option key={x.k} value={x.k}>{x.label}</option>)}</select></label>
+          <label style={lab}>항목<input value={item} maxLength={16} placeholder="예: 국내 운송비" onChange={(e) => setItem(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(); }} style={inp} /></label>
+        </div>
+        {c0 && <div style={{ marginTop: 6, fontSize: 12, color: '#2f5bea' }}>AI 추천: {groups.find((x) => x.k === c0.rec[0])?.label} · {c0.rec[1]}</div>}
+        <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button type="button" onClick={onClose} style={{ height: 40, padding: '0 18px', border: '1px solid #dfe2e8', borderRadius: 8, background: '#fff', fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>취소</button>
+          <button type="button" onClick={send} disabled={!ok} style={{ height: 40, padding: '0 20px', border: 'none', borderRadius: 8, background: ok ? '#2f5bea' : '#c3cbe0', color: '#fff', fontSize: 14, fontWeight: 700, cursor: ok ? 'pointer' : 'default', fontFamily: 'inherit' }}>정산 장부로 보내기</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
 }
