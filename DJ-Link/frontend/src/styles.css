@@ -19,3 +19,6 @@ img, svg { display: block; max-width: 100%; }
 @keyframes djl-pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
 @keyframes djl-spin { to { transform: rotate(360deg); } }
 @keyframes djl-calfade { from { opacity: 1; } to { opacity: 0; } }
+
+/* 관심 공고 제목 링크: 마우스를 올리면 밑줄 */
+.djl-fav-title:hover { box-shadow: inset 0 -2px 0 #1f2329; }

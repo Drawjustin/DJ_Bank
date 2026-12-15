@@ -42,11 +42,11 @@ const KB10 = { top: 870, cut: 260.5 };
 const CAL_TOP = 1175;
 /** 관심 공고(10) 카드: 그림 속 자리(top · 높이)와 정렬 값(등록일 · 조회수). 그림은 마감일순 */
 const FAV_CARDS = [
-  { id: 'tokyo', top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
-  { id: 'export', top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
-  { id: 'kb', top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
-  { id: 'loan', top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
-  { id: 'jeju', top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
+  { id: 'tokyo', p: '127706', title: [[72, 597, 30.8], [98, 194, 27.8]] as [number, number, number][], top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
+  { id: 'export', p: '127678', title: [[72.25, 406, 27]] as [number, number, number][], top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
+  { id: 'kb', p: '118786', title: [[72, 381, 27]] as [number, number, number][], top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
+  { id: 'loan', p: '126927', title: [[72, 346, 27]] as [number, number, number][], top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
+  { id: 'jeju', p: '125335', title: [[72, 427, 27]] as [number, number, number][], top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
 ];
 const FAV_SORTS = [['d', '마감일순'], ['r', '최신순'], ['v', '조회순']] as const;
 type FavSort = (typeof FAV_SORTS)[number][0];
@@ -288,6 +288,12 @@ export default function DjScreen() {
     return () => window.removeEventListener('keydown', on);
   }, []);
 
+  /** 관심 공고 제목 → 공고 상세 (K-뷰티론은 앱의 공고 상세, 나머지는 정책자금 찾기의 공고 상세) */
+  const openFav = (id: string, p: string) => {
+    if (id === 'kb') return go('03');
+    setRefStart(`#p-${p}`);
+    nav('/dj/01');
+  };
   // 이용가이드 · 알림은 화면을 바꾸지 않고 지금 화면 위에 연다
   const go = (c: string) => {
     if (c === '00-g') return setGuide(GUIDE_FIRST_SUPPORT);
@@ -604,6 +610,20 @@ export default function DjScreen() {
           </>
         )}
         {!(live && refH) && !coded && textItems && <TextLayer key={imgKey(img)} items={textItems} />}
+        {fav && fav.cards.map((c, i) => {
+          const dy = fav.at[i] - c.top;
+          return (
+            <div key={`ti${c.id}`}>
+              {/* 북마크는 관심 공고 목록에서는 보이지 않게 (저장 · 빼기는 공고 상세에서) */}
+              <div style={{ position: 'absolute', left: 1080, top: c.top + 17 + dy, width: 52, height: 52, zIndex: 6, background: '#fff', pointerEvents: 'none' }} />
+              {/* 공고 제목: 누르면 그 공고 상세로 */}
+              {c.title.map(([oy, w, h], k) => (
+                <div key={k} role="link" aria-label={`${c.id === 'kb' ? 'K-뷰티론' : ''} 공고 상세 보기`} className="djl-fav-title" onClick={() => openFav(c.id, c.p)}
+                  style={{ position: 'absolute', left: 468, top: c.top + oy + dy - 2, width: w + 4, height: h + 2, zIndex: 6, cursor: 'pointer' }} />
+              ))}
+            </div>
+          );
+        })}
         {fav && fav.cards.map((c, i) => {
           if (c.id !== 'kb' && c.id !== 'loan') return null;
           const dy = fav.at[i] - c.top;
