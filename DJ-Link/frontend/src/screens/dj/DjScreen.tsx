@@ -42,12 +42,14 @@ const KB10 = { top: 870, cut: 260.5 };
 const CAL_TOP = 1175;
 /** 관심 공고(10) 카드: 그림 속 자리(top · 높이)와 정렬 값(등록일 · 조회수). 그림은 마감일순 */
 const FAV_CARDS = [
-  { id: 'tokyo', q: '2027년 일본 도쿄 뷰티월드 재팬 전시회 beautyworld Japan Tokyo 2027 한국관 참가기업 모집 공고 대한무역투자진흥공사 KOTRA 해외 전시 보조금 지원 사업 부스 장치비', p: '127706', title: [[72, 597, 30.8], [98, 194, 27.8]] as [number, number, number][], top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
-  { id: 'export', q: '2026년 K-뷰티 수출 거점 육성사업 참여기업 모집 공고 경북IT융합산업기술원 판로 지원 보조금 지원 사업 팝업 스토어 수출상담회', p: '127678', title: [[72.25, 406, 27]] as [number, number, number][], top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
-  { id: 'kb', q: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 중소벤처기업진흥공단 융자 발주서 생산 자금', p: '118786', title: [[72, 381, 27]] as [number, number, number][], top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
-  { id: 'loan', q: '2026년 중소기업 정책자금 융자계획 변경 공고 중소벤처기업진흥공단 융자 이차보전', p: '126927', title: [[72, 346, 27]] as [number, number, number][], top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
-  { id: 'jeju', q: '[제주] 2026년 중소기업육성자금 융자지원계획 변경 공고 제주특별자치도경제통상진흥원 정책자금 융자 이차보전 시설 경영안정자금 금리', p: '125335', title: [[72, 427, 27]] as [number, number, number][], top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
+  { id: 'tokyo', en: '2026-11-19', badge: [726, 356] as [number, number], q: '2027년 일본 도쿄 뷰티월드 재팬 전시회 beautyworld Japan Tokyo 2027 한국관 참가기업 모집 공고 대한무역투자진흥공사 KOTRA 해외 전시 보조금 지원 사업 부스 장치비', p: '127706', title: [[72, 597, 30.8], [98, 194, 27.8]] as [number, number, number][], top: 324, h: 270, rg: '2026-11-05', v: 4298, kb: false },
+  { id: 'export', en: '2026-11-20', badge: [726, 645] as [number, number], q: '2026년 K-뷰티 수출 거점 육성사업 참여기업 모집 공고 경북IT융합산업기술원 판로 지원 보조금 지원 사업 팝업 스토어 수출상담회', p: '127678', title: [[72.25, 406, 27]] as [number, number, number][], top: 610, h: 244, rg: '2026-11-04', v: 4657, kb: false },
+  { id: 'kb', en: '', badge: null as [number, number] | null, q: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 중소벤처기업진흥공단 융자 발주서 생산 자금', p: '118786', title: [[72, 381, 27]] as [number, number, number][], top: 870, h: 244, rg: '2026-02-24', v: 30929, kb: true },
+  { id: 'loan', en: '', badge: null as [number, number] | null, q: '2026년 중소기업 정책자금 융자계획 변경 공고 중소벤처기업진흥공단 융자 이차보전', p: '126927', title: [[72, 346, 27]] as [number, number, number][], top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
+  { id: 'jeju', en: '', badge: null as [number, number] | null, q: '[제주] 2026년 중소기업육성자금 융자지원계획 변경 공고 제주특별자치도경제통상진흥원 정책자금 융자 이차보전 시설 경영안정자금 금리', p: '125335', title: [[72, 427, 27]] as [number, number, number][], top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
 ];
+/** 오늘 (정책자금 찾기와 같은 기준: 공고 데이터 기준일보다 이르면 그날로) */
+const FAV_TODAY = (() => { const d = new Date(); const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return t < '2026-11-14' ? '2026-11-14' : t; })();
 const FAV_SORTS = [['d', '마감일순'], ['r', '최신순'], ['v', '조회순']] as const;
 type FavSort = (typeof FAV_SORTS)[number][0];
 const FAV_BTN = [1260, 265, 121, 33] as const;
@@ -474,6 +476,9 @@ export default function DjScreen() {
     const words = favQ.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = cards.map((c) => words.every((w) => c.q.toLowerCase().includes(w)));
     const order = cards.map((_, i) => i).filter((i) => shown[i]);
+    // 마감일순: 남은 날이 적은 순 → 상시 접수 → 이미 마감된 공고
+    const dkey = (c: typeof cards[number]) => (!c.en ? '8' : c.en < FAV_TODAY ? '9' + c.en : '0' + c.en);
+    if (favSort === 'd') order.sort((a, b) => (dkey(cards[a]) < dkey(cards[b]) ? -1 : dkey(cards[a]) > dkey(cards[b]) ? 1 : a - b));
     if (favSort === 'r') order.sort((a, b) => (cards[b].rg > cards[a].rg ? 1 : cards[b].rg < cards[a].rg ? -1 : 0));
     if (favSort === 'v') order.sort((a, b) => cards[b].v - cards[a].v);
     const at: number[] = [], rank: number[] = [];
@@ -483,14 +488,17 @@ export default function DjScreen() {
     const which = (y: number) => cards.findIndex((c) => y >= c.top - 8 && y < c.top + c.h + 8);
     const mv = (y: number, h = 0) => { const ci = which(y + h / 2); return ci < 0 ? y : y - cards[ci].top + at[ci]; };
     const hiddenAt = (y: number) => { const ci = which(y); return ci >= 0 && !shown[ci]; };
-    return { cards, at, rank, shown, hiddenAt, none: order.length === 0, moved: order.length < cards.length || order.some((ci, k) => ci !== k), mv, which, end: Math.max(cur, order.length < cards.length ? lastEnd : cur) };
+    const closed = cards.map((c) => !!c.en && c.en < FAV_TODAY);
+    return { cards, at, rank, shown, closed, hiddenAt, none: order.length === 0, moved: order.length < cards.length || order.some((ci, k) => ci !== k), mv, which, end: Math.max(cur, order.length < cards.length ? lastEnd : cur) };
   })() : null;
-  const hotShown = fav ? hot.filter((t) => !fav.hiddenAt(t[1] + t[3] / 2)).map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
+  const hotShown = fav ? hot.filter((t) => !fav.hiddenAt(t[1] + t[3] / 2) && !(t[0] > 1100 && t[0] < 1200 && (() => { const ci = fav.which(t[1] + t[3] / 2); return ci >= 0 && fav.closed[ci]; })())).map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
   const textItems0 = TEXT[imgKey(img)] && def.code === '12' && !consented() ? TEXT[imgKey(img)].filter((it) => !it.t.startsWith('AI 맞춤 추천에서도')) : TEXT[imgKey(img)];
   const textItems = textItems0 && fav ? TEXT[imgKey(img)].filter((it) => {
     // 원래 자리로 먼저 거른다: 검색에서 빠진 카드 · 상태와 버튼 글자(실제 신청 상태에 맞춰 따로 그림)
     const ci = fav.which(it.y + it.h / 2);
     if (ci >= 0 && !fav.shown[ci]) return false;
+    if (/^마감 D-\d+$/.test(it.t)) return false; // 마감 D-day는 오늘 날짜로 다시 계산해 그린다
+    if (ci >= 0 && fav.closed[ci] && it.t === '신청 시작') return false; // 마감된 공고는 [마감] 버튼으로 바꿔 그린다
     return !(ci >= 0 && (fav.cards[ci].id === 'kb' || fav.cards[ci].id === 'loan') && ['심사중', '접수 완료', '신청 현황 보기'].includes(it.t));
   }).map((it) => {
     const ci = fav.which(it.y + it.h / 2);
@@ -629,6 +637,23 @@ export default function DjScreen() {
             <div key={`ti${c.id}`}>
               {/* 북마크는 관심 공고 목록에서는 보이지 않게 (저장 · 빼기는 공고 상세에서) */}
               <div style={{ position: 'absolute', left: 1080, top: c.top + 17 + dy, width: 52, height: 52, zIndex: 6, background: '#fff', pointerEvents: 'none' }} />
+              {c.badge && (() => {
+                // 마감 배지: 공고 마감일과 오늘로 계산 (지나면 '마감', 7일 안이면 주황, 그 밖은 회색)
+                const d = Math.round((Date.parse(c.en) - Date.parse(FAV_TODAY)) / 864e5);
+                const t = d < 0 ? '마감' : d === 0 ? '오늘 마감' : `마감 D-${d}`;
+                const hot = d >= 0 && d <= 7;
+                return (
+                  <div style={{ position: 'absolute', left: c.badge[0] - 9, top: c.badge[1] - 4 + dy, width: 82, height: 26, zIndex: 6, background: '#fff', pointerEvents: 'none' }}>
+                    <span style={{ position: 'absolute', left: 2, top: 2, height: 22, lineHeight: '22px', padding: '0 7px', borderRadius: 4, background: hot ? '#fff4e6' : '#f2f3f7', color: hot ? '#844a10' : '#6b7280', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', userSelect: 'text' }}>{t}</span>
+                  </div>
+                );
+              })()}
+              {fav.closed[i] && (
+                <>
+                  {/* 마감된 공고: 신청 버튼 대신 눌리지 않는 [마감] */}
+                  <div aria-disabled="true" title="접수가 끝난 공고예요" style={{ position: 'absolute', left: 1146, top: c.top + 141 + dy, width: 210, height: 42, zIndex: 6, borderRadius: 8, background: '#e9ebef', color: '#9aa1ab', fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 1px #fff', cursor: 'not-allowed' }}>마감</div>
+                </>
+              )}
               {/* 공고 제목: 누르면 그 공고 상세로 */}
               {c.title.map(([oy, w, h], k) => (
                 <div key={k} role="link" aria-label={`${c.id === 'kb' ? 'K-뷰티론' : ''} 공고 상세 보기`} className="djl-fav-title" onClick={() => openFav(c.id, c.p)}
