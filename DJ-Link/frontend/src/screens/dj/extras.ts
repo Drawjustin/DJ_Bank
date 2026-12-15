@@ -6,7 +6,7 @@
 import type { HotSpec } from './registry';
 
 export type Box = [number, number, number]; // x, y, 한 변
-export type Check = { hit: [number, number, number, number]; box: Box; on: boolean; color: string; round?: boolean; /** 그림엔 빈칸인데 처음부터 체크된 칸 (표시를 직접 그린다) */ draw?: boolean; /** 선택 칩: 처음 상태든 누른 상태든 칩 전체를 같은 모양으로 다시 그린다 */ chip?: string; /** 이 칩을 고르면 직접 적는 칸이 열린다 (x, y, 폭, 높이 · 안내 문구) */ other?: { at: [number, number, number, number]; placeholder: string } };
+export type Check = { hit: [number, number, number, number]; box: Box; on: boolean; color: string; round?: boolean; /** 그림엔 빈칸인데 처음부터 체크된 칸 (표시를 직접 그린다) */ draw?: boolean; /** 선택 칩: 처음 상태든 누른 상태든 칩 전체를 같은 모양으로 다시 그린다 */ chip?: string };
 export type Radio = { items: { hit: [number, number, number, number]; box: Box }[]; sel: number; color: string };
 export type Drop = { hit: [number, number, number, number]; options: string[]; value: [number, number, number, number]; size?: number; /** 이 항목을 고르면 값 자리에 직접 입력칸이 열린다 (unit: 뒤에 붙는 단위) */ custom?: { label: string; unit: string; placeholder: string } };
 export type Field = { hit: [number, number, number, number]; placeholder: string; size?: number; enter?: 'LOAD' };
@@ -158,7 +158,7 @@ export const EXTRA: Record<string, Extra> = {
     front: [N(381, 195, 70, 20, '04'), ...footer(380, 1384)],
     checks: [
       ...([[418, 1], [467, 1], [516, 1], [565, 1], [614, 1], [663, 1]] as [number, number][]).map(([y, on]): Check => ({ hit: [406, y - 15, 180, 49], box: [410, y, 18], on: !!on, color: '#2f5bea', draw: y === 663 })),
-      ...([[421, 406, 254, 1, '운전자금 (위탁생산 · 부자재 발주)'], [685, 670, 150, 0, '시설 · 설비 투자'], [845, 830, 147, 0, '연구개발 (R&D)'], [1002, 987, 150, 1, '수출 · 해외 진출'], [1162, 1147, 120, 0, '고용 · 채용'], [1290, 1275, 82, 0, '기타']] as [number, number, number, number, string][]).map(([bx, x, w, on, t]): Check => ({ hit: [x, 879, w, 40], box: [bx, 891, 16], on: !!on, color: '#2f5bea', chip: t, ...(t === '기타' ? { other: { at: [1000, 929, 357, 36] as [number, number, number, number], placeholder: '기타 자금 목적을 적어 주세요 (예: 해외 인증 취득 비용)' } } : {}) })),
+      ...([[421, 406, 254, 1, '운전자금 (위탁생산 · 부자재 발주)'], [685, 670, 150, 0, '시설 · 설비 투자'], [845, 830, 147, 0, '연구개발 (R&D)'], [1002, 987, 150, 1, '수출 · 해외 진출'], [1162, 1147, 120, 0, '고용 · 채용']] as [number, number, number, number, string][]).map(([bx, x, w, on, t]): Check => ({ hit: [x, 879, w, 40], box: [bx, 891, 16], on: !!on, color: '#2f5bea', chip: t })),
     ],
     drops: [{ hit: [406, 975, 260, 44], value: [416, 983, 200, 28], size: 15, options: ['5천만 원 미만', '5천만 원 ~ 1억 원', '1억 원 ~ 1억 5천만 원', '1억 5천만 원 ~ 3억 원', '3억 원 이상', '직접 입력'], custom: { label: '직접 입력', unit: '만 원', placeholder: '금액 입력 (예: 13,200)' } }],
   },
