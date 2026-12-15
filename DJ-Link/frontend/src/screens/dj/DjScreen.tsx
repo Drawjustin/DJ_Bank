@@ -657,7 +657,7 @@ export default function DjScreen() {
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
         {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} kbWon={kb2raw === 'won'} />}
         {def.code === '13-2' && kb2raw === 'won' && <FundAfter img={img} imgH={H - CY} />}
-        {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} />}
+        {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} kbWon={kb2raw === 'won'} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
             <iframe key={def.code + refStart} title={def.title} src={def.code === '07' ? `${POLICY_SRC}#sim` : `${POLICY_SRC}${refStart}`} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />

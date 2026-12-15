@@ -62,11 +62,15 @@ const load = (): Record<number, Pick> => {
   try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { return {}; }
 };
 
-export default function FundTx({ img, imgH, note, notice }: { img: string; imgH: number; note: (m: string) => void; notice: (k: string) => void }) {
+/** 선정 완료된 K-뷰티론 2회차: 아직 거래는 없지만 사업 묶음 칩은 선정되는 순간 생긴다 */
+const KB2_GROUP: Group = { k: 'kb2', label: 'K-뷰티론 2회차', x: 0, w: 126, dot: '#7b93f2', rows: [], inn: 0, out: 0, outN: 0, innSub: '선정 완료 · 대출금 실행 전이에요', leftSub: '실행되면 거래가 여기에 모여요' };
+export default function FundTx({ img, imgH, note, notice, kbWon = false }: { img: string; imgH: number; note: (m: string) => void; notice: (k: string) => void; kbWon?: boolean }) {
+  // 칩 줄: 2회차가 선정되면 1회차 바로 뒤에 끼우고, 뒤 칩들은 옆으로 민다
+  const GS: Group[] = kbWon ? (() => { const a = [...GROUPS.slice(0, 2), KB2_GROUP, ...GROUPS.slice(2)].map((c) => ({ ...c })); for (let i = 1; i < a.length; i++) a[i].x = a[i - 1].x + a[i - 1].w + 8; return a; })() : GROUPS;
   const [pick, setPick] = useState<Record<number, Pick>>(load);
   const [only, setOnly] = useState(false);
   const [gk, setGk] = useState('all');
-  const g = GROUPS.find((x) => x.k === gk) || GROUPS[0];
+  const g = GS.find((x) => x.k === gk) || GS[0];
   const all = g.k === 'all';
   const left = PENDING.filter((i) => !pick[i]).length;
   const gLeft = PENDING.filter((i) => g.rows.includes(i) && !pick[i]).length;
@@ -97,11 +101,11 @@ export default function FundTx({ img, imgH, note, notice }: { img: string; imgH:
         {left > 0 && <span style={{ marginLeft: 1.5, height: 17, padding: '0 5px', borderRadius: 4, background: '#fff3d6', color: '#8e4e18', fontSize: 11.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center' }}>확인 {left}</span>}
       </div>
       {/* 사업 묶음 칩: 누르면 그 사업의 거래만 보여준다 */}
-      <div style={{ position: 'absolute', left: 376, top: 380, width: 670, height: 42, zIndex: 6, background: '#fff' }}>
-        {GROUPS.map((c) => {
+      <div style={{ position: 'absolute', left: 376, top: 380, width: kbWon ? 810 : 670, height: 42, zIndex: 6, background: '#fff' }}>
+        {GS.map((c) => {
           const on = c.k === g.k;
           return (
-            <div key={c.k} role="button" aria-pressed={on} onClick={() => { if (!on) { setGk(c.k); note(c.k === 'all' ? '모든 정책자금 거래를 보여드려요.' : `${c.label} 거래 ${c.rows.length}건만 모았어요.`); } }}
+            <div key={c.k} role="button" aria-pressed={on} onClick={() => { if (!on) { setGk(c.k); note(c.k === 'all' ? '모든 정책자금 거래를 보여드려요.' : (c.rows.length ? `${c.label} 거래 ${c.rows.length}건만 모았어요.` : `${c.label}은 선정됐지만 아직 거래가 없어요.`)); } }}
               style={{ position: 'absolute', left: c.x - 376, top: 4, width: c.w, height: 34, boxSizing: 'border-box', borderRadius: 17, cursor: 'pointer', whiteSpace: 'nowrap',
                 background: on ? '#202329' : '#fff', border: on ? 0 : '1px solid #e0e3e2', color: on ? '#fff' : '#1c1d1d', fontSize: 13, fontWeight: on ? 700 : 500,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, transition: 'background .15s, color .15s' }}>
@@ -146,7 +150,7 @@ export default function FundTx({ img, imgH, note, notice }: { img: string; imgH:
       {/* 표 */}
       <div style={{ position: 'absolute', left: X0, top: ROW0, width: X1 - X0, height: RH * 9, zIndex: 6, background: '#fff' }}>
         {rows.length === 0 && (
-          <div style={{ height: RH * 2, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: 14 }}>{all ? '확인이 필요한 거래가 없어요.' : `${g.label}에는 확인이 필요한 거래가 없어요.`}</div>
+          <div style={{ height: RH * 2, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#6b7280', fontSize: 14 }}>{g.k === 'kb2' ? 'K-뷰티론 2회차는 아직 거래가 없어요. 대출금이 실행되면 여기에 모여요.' : all ? '확인이 필요한 거래가 없어요.' : `${g.label}에는 확인이 필요한 거래가 없어요.`}</div>
         )}
         {rows.map((i, k) => {
           const p = pick[i];
