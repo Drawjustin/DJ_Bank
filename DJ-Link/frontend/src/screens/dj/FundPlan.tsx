@@ -78,7 +78,9 @@ const calc = (plans: Plan[], n = 6, kbWon = false) => {
   return { inn, out, bal, loan, low, first };
 };
 
-export default function FundPlan({ note, kbWon = false }: { note: (m: string) => void; kbWon?: boolean }) {
+export default function FundPlan({ note, kbWon = false, kbApplied = false }: { note: (m: string) => void; kbWon?: boolean; kbApplied?: boolean }) {
+  // K-뷰티론 2회차 '반영 시' 가정은 실제로 접수한 뒤(접수 완료 · 심사중)에만 보여준다. 신청 전에는 스위치 · 점선 · 범례를 모두 숨긴다
+  const kbScenario = kbApplied && !kbWon;
   const [plans, setPlans] = useState<Plan[]>(load);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<{ m: number; title: string; amt: string; dir: 'out' | 'in' }>({ m: 3, title: '', amt: '', dir: 'out' });
@@ -125,7 +127,7 @@ export default function FundPlan({ note, kbWon = false }: { note: (m: string) =>
 
   const c = calc(plans, n, kbWon);
   // 선정 완료면 대출금이 이미 잔액에 들어가 있으니 '반영 시' 점선은 그리지 않는다
-  const loanLine = loanOn && !kbWon;
+  const loanLine = loanOn && kbScenario;
   const NI = Array.from({ length: n }, (_, i) => i);
   const has = plans.length > 0;
   const show = has || kbWon;
@@ -133,7 +135,7 @@ export default function FundPlan({ note, kbWon = false }: { note: (m: string) =>
 
   // 그래프 눈금
   // 눈금은 K-뷰티론 선을 켜든 끄든 같게 둔다 (스위치를 바꿔도 점선만 나타나고 사라지게)
-  const all = [...c.bal, ...(kbWon ? [] : c.loan), ...c.inn, ...c.out];
+  const all = [...c.bal, ...(kbScenario ? c.loan : []), ...c.inn, ...c.out];
   const lo = Math.min(0, Math.floor(Math.min(...all) / 10000));
   const hi = Math.max(3, Math.ceil(Math.max(...all) / 10000));
   const OX = 381, OY = 688;
@@ -180,7 +182,8 @@ export default function FundPlan({ note, kbWon = false }: { note: (m: string) =>
         </div>
       </div>
       {/* 스위치를 끄면 범례의 점선 항목도 흐리게 */}
-      {!loanLine && <div style={{ position: 'absolute', left: 702, top: 977, width: 148, height: 24, zIndex: 7, background: 'rgba(255,255,255,.68)', pointerEvents: 'none' }} />}
+      {!loanLine && <div style={{ position: 'absolute', left: 702, top: 977, width: 148, height: 24, zIndex: 7, background: kbScenario ? 'rgba(255,255,255,.68)' : '#fff', pointerEvents: 'none' }} />}
+      {!kbScenario && !kbWon && <div style={{ position: 'absolute', left: 1204, top: 622, width: 160, height: 32, zIndex: 8, background: '#fff' }} />}
 
       {show && (
         <>
