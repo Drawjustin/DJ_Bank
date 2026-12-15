@@ -12,14 +12,18 @@ const KEY = 'djlink.dj.plans';
 const LOAN_KEY = 'djlink.dj.loanOn';
 type Plan = { id: number; m: number; title: string; amt: number; dir: 'out' | 'in' };
 
-const MONTHS = ['2026.12', '2027.01', '2027.02', '2027.03', '2027.04', '2027.05'];
-const MLAB = ['12월', '2027.01', '2월', '3월', '4월', '5월'];
-const MNAME = ['2026년 12월', '2027년 1월', '2027년 2월', '2027년 3월', '2027년 4월', '2027년 5월'];
-const MSHORT = ['12월', '1월', '2월', '3월', '4월', '5월'];
+/** 예측 기간: 3 · 6 · 12개월 중 고른다 (기본 6개월 = 원래 그림) */
+const PERIOD_KEY = 'djlink.dj.period';
+const PERIODS = [3, 6, 12] as const;
+const MONTHS = ['2026.12', '2027.01', '2027.02', '2027.03', '2027.04', '2027.05', '2027.06', '2027.07', '2027.08', '2027.09', '2027.10', '2027.11'];
+const MLAB = ['12월', '2027.01', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월'];
+const MNAME = ['2026년 12월', '2027년 1월', '2027년 2월', '2027년 3월', '2027년 4월', '2027년 5월', '2027년 6월', '2027년 7월', '2027년 8월', '2027년 9월', '2027년 10월', '2027년 11월'];
+const MSHORT = ['12월', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월'];
 /** 오늘(12.06)부터 그 달 1일까지 남은 날 */
-const DDAY = [0, 26, 57, 85, 116, 146];
-const IN = [11500, 10500, 10000, 13500, 12000, 16000];
-const OUT = [11000, 18000, 17700, 13000, 11000, 11500];
+const DDAY = [0, 26, 57, 85, 116, 146, 177, 207, 238, 269, 299, 330];
+// 6월 이후: 미국 온라인몰 매출이 붙어 입금이 늘고, 7 · 10월에는 육성자금 원금 분기 상환 2,000만 원이 나간다
+const IN = [11500, 10500, 10000, 13500, 12000, 16000, 16500, 17000, 17500, 18000, 18500, 19000];
+const OUT = [11000, 18000, 17700, 13000, 11000, 11500, 12000, 14500, 12000, 13000, 14500, 13000];
 const START = 18000;
 const LOAN = 13200;
 const MIN = 10000;
@@ -33,6 +37,12 @@ const BASE_CHIP: ([string, string, string] | null)[] = [
   ['원금 상환 시작', '#0c777c', '#e0f5f5'],
   ['OEM 납기 · 선적', '#6553af', '#f1effd'],
   ['미국 첫 매출', '#237e57', '#e5f7ec'],
+  null,
+  ['원금 분기 상환', '#0c777c', '#e0f5f5'],
+  null,
+  null,
+  ['원금 분기 상환', '#0c777c', '#e0f5f5'],
+  null,
 ];
 const BASE_ROWS: { m: number; color: string; title: string; sub: string }[] = [
   { m: 0, color: '#824a17', title: '세럼 2종 초도 물량 OEM 발주', sub: '1억 3,200만 원 · 1~2월 분할 지급 · 용기·단상자 포함' },
@@ -56,11 +66,11 @@ const load = (): Plan[] => {
   try { const v = JSON.parse(sessionStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) return v.filter((p) => p && typeof p.m === 'number' && typeof p.amt === 'number'); } catch { /* 없음 */ }
   return [];
 };
-const calc = (plans: Plan[]) => {
-  const inn = [...IN]; const out = [...OUT];
-  plans.forEach((p) => { if (p.dir === 'in') inn[p.m] += p.amt; else out[p.m] += p.amt; });
+const calc = (plans: Plan[], n = 6) => {
+  const inn = IN.slice(0, n); const out = OUT.slice(0, n);
+  plans.forEach((p) => { if (p.m >= n) return; if (p.dir === 'in') inn[p.m] += p.amt; else out[p.m] += p.amt; });
   const bal: number[] = []; let b = START;
-  for (let i = 0; i < 6; i++) { b += inn[i] - out[i]; bal.push(b); }
+  for (let i = 0; i < n; i++) { b += inn[i] - out[i]; bal.push(b); }
   const loan = bal.map((x, i) => x + (i >= 1 ? LOAN : 0));
   let low = 0; bal.forEach((x, i) => { if (x < bal[low]) low = i; });
   const first = bal.findIndex((x) => x < MIN);
@@ -73,6 +83,8 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
   const [form, setForm] = useState<{ m: number; title: string; amt: string; dir: 'out' | 'in' }>({ m: 3, title: '', amt: '', dir: 'out' });
   const [flash, setFlash] = useState<number | null>(null);
   const [loanOn, setLoanOn] = useState(() => sessionStorage.getItem(LOAN_KEY) !== '0');
+  const [n, setN] = useState<number>(() => { const v = Number(sessionStorage.getItem(PERIOD_KEY)); return (PERIODS as readonly number[]).includes(v) ? v : 6; });
+  const pickN = (v: number) => { setN(v); sessionStorage.setItem(PERIOD_KEY, String(v)); };
   const toggleLoan = () => {
     const v = !loanOn; setLoanOn(v); sessionStorage.setItem(LOAN_KEY, v ? '1' : '0');
     note(v ? 'K-뷰티론 2회차 1억 3,200만 원을 받았을 때의 잔액을 함께 보여드려요.' : 'K-뷰티론 2회차를 빼고, 지금 자금만으로 예측한 잔액을 보여드려요.');
@@ -101,15 +113,16 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
     const id = Date.now();
     const next = [...plans, { id, m: form.m, title: form.title.trim().slice(0, 30), amt: Math.min(amtNum, 990000), dir: form.dir }];
     save(next); setOpen(false); setFlash(id);
-    const c = calc(next);
+    const c = calc(next, n);
     note(c.bal[c.low] < MIN
       ? `일정을 넣고 예측을 다시 계산했어요. ${MSHORT[c.low]} 잔액이 최소 운영자금보다 ${won(MIN - c.bal[c.low])} 모자라요.`
-      : '일정을 넣고 예측을 다시 계산했어요. 6개월 동안 최소 운영자금을 지킬 수 있어요.');
+      : `일정을 넣고 예측을 다시 계산했어요. ${n}개월 동안 최소 운영자금을 지킬 수 있어요.`);
     setForm({ m: 3, title: '', amt: '', dir: 'out' });
   };
   const del = (id: number) => { save(plans.filter((p) => p.id !== id)); note('일정을 빼고 예측을 다시 계산했어요.'); };
 
-  const c = calc(plans);
+  const c = calc(plans, n);
+  const NI = Array.from({ length: n }, (_, i) => i);
   const has = plans.length > 0;
   const short = MIN - c.bal[c.low];
 
@@ -122,7 +135,9 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
   const y = (v: number) => 942.3 - (v / 10000 - lo) * (220.1 / (hi - lo)) - OY;
   const step = hi - lo > 6 ? 2 : 1;
   const ticks: number[] = []; for (let t = lo; t <= hi; t += step) ticks.push(t);
-  const px = (i: number) => CX[i] - OX;
+  const slot = 900 / n;
+  const px = (i: number) => (n === 6 ? CX[i] : 452.75 + slot * (i + 0.5)) - OX;
+  const bw = n > 6 ? 11 : 17;
   const tipLeft = px(c.low) + 16 + 204 > 988 ? px(c.low) - 16 - 204 : px(c.low) + 16;
   const tipTop = Math.max(34, Math.min(y(c.bal[c.low]) - 56, 190));
   const added = (i: number) => plans.filter((p) => p.m === i);
@@ -132,6 +147,19 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
       {/* 일정 추가 버튼 (그림 위 투명 누름 영역) */}
       <div role="button" aria-label="회사 일정 추가" onClick={() => setOpen(true)}
         style={{ position: 'absolute', left: 911, top: 1272, width: 446, height: 30, zIndex: 6, cursor: 'pointer', borderRadius: 8 }} />
+
+      {/* 예측 기간 고르기: 3 · 6 · 12개월 (제목의 'N개월'도 같이 바뀐다) */}
+      {n !== 6 && (
+        <div style={{ position: 'absolute', left: 403, top: 621, width: 200, height: 28, zIndex: 7, background: '#fff', fontFamily: FONT, fontSize: 16, fontWeight: 700, lineHeight: '28px', color: '#1a1e1d', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
+          <span style={{ marginLeft: 1.75 }}>앞으로 {n}개월 자금 흐름</span>
+        </div>
+      )}
+      <div role="radiogroup" aria-label="예측 기간" style={{ position: 'absolute', left: 612, top: 621, height: 28, zIndex: 7, display: 'flex', border: '1px solid #dfe2e8', borderRadius: 7, overflow: 'hidden', background: '#fff', fontFamily: FONT }}>
+        {PERIODS.map((v, k) => (
+          <div key={v} role="radio" aria-checked={n === v} onClick={() => pickN(v)}
+            style={{ padding: '0 11px', fontSize: 12, lineHeight: '26px', cursor: 'pointer', fontWeight: n === v ? 700 : 400, color: n === v ? '#2f5bea' : '#5b6170', background: n === v ? '#eef2ff' : '#fff', borderLeft: k ? '1px solid #dfe2e8' : 'none' }}>{v}개월</div>
+        ))}
+      </div>
 
       {/* K-뷰티론 2회차 반영 스위치 */}
       <div role="switch" aria-checked={loanOn} aria-label="K-뷰티론 2회차 반영" onClick={toggleLoan}
@@ -156,7 +184,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
               {short > 0 ? (
                 <>{MNAME[c.low]}, 운영자금이 <span style={{ color: '#d22e20' }}>약 {won(short)} 부족</span>할 것으로 보여요</>
               ) : (
-                <>앞으로 6개월, <span style={{ color: '#1a8a55' }}>최소 운영자금 1억 원을 지킬 수</span> 있어요</>
+                <>앞으로 {n}개월, <span style={{ color: '#1a8a55' }}>최소 운영자금 1억 원을 지킬 수</span> 있어요</>
               )}
             </div>
             <div style={{ position: 'absolute', left: 1, top: 39, width: 660, fontSize: 13, lineHeight: '21px', color: '#3d4148' }}>
@@ -165,7 +193,7 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
           </div>
           <div style={{ position: 'absolute', left: 1095, top: 434, width: 190, height: 42, zIndex: 6, background: '#fff', fontFamily: FONT, display: 'flex', alignItems: 'baseline', gap: 14, whiteSpace: 'nowrap' }}>
             <span style={{ marginLeft: 2, fontSize: 26, fontWeight: 700, lineHeight: '40px', color: c.first < 0 ? '#1a8a55' : '#d22e20' }}>{c.first < 0 ? '여유' : c.first === 0 ? '이번 달' : `D-${DDAY[c.first]}`}</span>
-            <span style={{ fontSize: 12, color: '#6a6c6d' }}>{c.first < 0 ? '6개월 안 공백 없음' : c.first === 0 ? '12월 중 예상' : `${MONTHS[c.first]}.01 예상`}</span>
+            <span style={{ fontSize: 12, color: '#6a6c6d' }}>{c.first < 0 ? `${n}개월 안 공백 없음` : c.first === 0 ? '12월 중 예상' : `${MONTHS[c.first]}.01 예상`}</span>
           </div>
 
         </>
@@ -176,19 +204,19 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
         <>
           {/* 앞으로 6개월 자금 흐름: 다시 그린 그래프 */}
           <svg width={988} height={284} viewBox="6 0 988 284" style={{ position: 'absolute', left: OX + 6, top: OY, zIndex: 6, background: '#fff', fontFamily: FONT }}>
-            {short > 0 && <rect x={px(c.low) - 68.5} y={4} width={137} height={275} rx={8} fill="#ffefed" />}
+            {short > 0 && <rect x={px(c.low) - Math.min(68.5, slot / 2 - 6)} y={4} width={Math.min(137, slot - 12)} height={275} rx={8} fill="#ffefed" />}
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={72} x2={976} y1={y(t * 10000)} y2={y(t * 10000)} stroke={t === 0 ? '#d3d6dc' : '#eceef1'} strokeWidth={1} />
                 <text x={62} y={y(t * 10000) + 4} textAnchor="end" fontSize={11} fill="#6c6e6f">{t === 0 ? '0' : `${t}억`}</text>
               </g>
             ))}
-            {CX.map((_, i) => {
+            {NI.map((i) => {
               const z = y(0);
               return (
                 <g key={i}>
-                  <rect x={px(i) - 20.25} y={Math.min(y(c.inn[i]), z)} width={17} height={Math.abs(z - y(c.inn[i]))} rx={2.5} fill="#99b7f9" />
-                  <rect x={px(i) + 3.75} y={Math.min(y(c.out[i]), z)} width={17} height={Math.abs(z - y(c.out[i]))} rx={2.5} fill="#f7a1a8" />
+                  <rect x={px(i) - bw - 3.25} y={Math.min(y(c.inn[i]), z)} width={bw} height={Math.abs(z - y(c.inn[i]))} rx={2.5} fill="#99b7f9" />
+                  <rect x={px(i) + 3.75} y={Math.min(y(c.out[i]), z)} width={bw} height={Math.abs(z - y(c.out[i]))} rx={2.5} fill="#f7a1a8" />
                 </g>
               );
             })}
@@ -197,8 +225,9 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
             {loanOn && c.loan.map((v, i) => i > 0 && <circle key={i} cx={px(i)} cy={y(v)} r={3.2} fill="#6b4fd0" />)}
             <polyline points={c.bal.map((v, i) => `${px(i)},${y(v)}`).join(' ')} fill="none" stroke="#3b5fd9" strokeWidth={2.5} strokeLinejoin="round" />
             {c.bal.map((v, i) => <circle key={i} cx={px(i)} cy={y(v)} r={4.3} fill="#fff" stroke={v < MIN ? '#c9453a' : '#3b5fd9'} strokeWidth={2} />)}
-            {CX.map((_, i) => {
+            {NI.map((i) => {
               const b = BASE_CHIP[i]; const a = added(i);
+              const row0 = n > 6 ? i % 2 : 0; // 12개월은 칸이 좁아 이웃 달 표시를 위아래로 엇갈린다
               const chips: [string, string, string][] = [];
               if (b) chips.push(b);
               if (a.length) chips.push([(a[0].title.length > 9 ? `${a[0].title.slice(0, 9)}…` : a[0].title) + (a.length > 1 ? ` 외 ${a.length - 1}` : ''), '#2f5bea', '#e8efff']);
@@ -206,13 +235,13 @@ export default function FundPlan({ note }: { note: (m: string) => void }) {
                 const w = Math.max(46, [...ch[0]].reduce((a, ch1) => a + (ch1 === ' ' ? 2.8 : ch1 === '·' || ch1 === '…' ? 5 : ch1.charCodeAt(0) < 128 ? 6.6 : 10), 0) + 13);
                 return (
                   <g key={`${i}-${k}`}>
-                    <rect x={px(i) - w / 2} y={7 + k * 23} width={w} height={21} rx={5} fill={ch[2]} />
-                    <text x={px(i)} y={21.5 + k * 23} textAnchor="middle" fontSize={10} fontWeight={700} fill={ch[1]}>{ch[0]}</text>
+                    <rect x={px(i) - w / 2} y={7 + (k + row0) * 23} width={w} height={21} rx={5} fill={ch[2]} />
+                    <text x={px(i)} y={21.5 + (k + row0) * 23} textAnchor="middle" fontSize={10} fontWeight={700} fill={ch[1]}>{ch[0]}</text>
                   </g>
                 );
               });
             })}
-            {MLAB.map((t, i) => (
+            {MLAB.slice(0, n).map((t, i) => (
               <text key={t} x={px(i)} y={275} textAnchor="middle" fontSize={12} fontWeight={short > 0 && i === c.low ? 700 : 400} fill={short > 0 && i === c.low ? '#b6372b' : '#6b6d6f'}>{t}</text>
             ))}
             <g>
