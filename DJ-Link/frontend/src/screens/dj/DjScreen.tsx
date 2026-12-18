@@ -22,6 +22,7 @@ import { AfterPick, AfterExec } from './AfterExec';
 import { NoticePdf } from './NoticePdf';
 import CompanyEdit from './CompanyEdit';
 import FundPlan from './FundPlan';
+import { aiStampRepl, nextAiRefreshMs } from './AiStamp';
 import TextLayer, { type TextItem } from './TextLayer';
 /** 그림 화면마다 깔아 둘 실제 글자 (text/<이미지 이름>.json) */
 const TEXT = Object.fromEntries(Object.entries(import.meta.glob<TextItem[]>('./text/*.json', { eager: true, import: 'default' })).map(([k, v]) => [k.replace(/^.*\/|\.json$/g, ''), v]));
@@ -251,6 +252,12 @@ export default function DjScreen() {
   const [radios, setRadios] = useState<Record<number, number>>({});
   const [drops, setDrops] = useState<Record<number, string>>({});
   const [dropText, setDropText] = useState<Record<number, string>>({});
+  // 신청 현황 통계 AI 핵심 요약: 매일 오전 9시(한국 시간)에 갱신. 열어 둔 채 9시가 지나도 기준 시각이 바뀐다
+  const [aiNow, setAiNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setTimeout(() => setAiNow(Date.now()), nextAiRefreshMs(aiNow));
+    return () => window.clearTimeout(t);
+  }, [aiNow]);
   const [openDrop, setOpenDrop] = useState<number | null>(null);
   const [favSort, setFavSort] = useState<FavSort>('d');
   const [favOpen, setFavOpen] = useState(false);
@@ -518,7 +525,7 @@ export default function DjScreen() {
     return { cards, at, rank, shown, closed, hiddenAt, none: order.length === 0, moved: order.length < cards.length || order.some((ci, k) => ci !== k), mv, which, end: Math.max(cur, order.length < cards.length ? lastEnd : cur) };
   })() : null;
   const hotShown = fav ? hot.filter((t) => !fav.hiddenAt(t[1] + t[3] / 2) && !(t[0] > 1100 && t[0] < 1200 && (() => { const ci = fav.which(t[1] + t[3] / 2); return ci >= 0 && fav.closed[ci]; })())).map((t): HotSpec => [t[0], fav.mv(t[1], t[3]), t[2], t[3], t[4], t[5]]) : hot;
-  const sRepl = def.code === '09-5' ? statsRepl(kb2raw) : {};
+  const sRepl = def.code === '09-5' ? { ...statsRepl(kb2raw), ...aiStampRepl(aiNow) } : {};
   const sKey = (it: TextItem) => `${it.t}@${Math.round(it.y)}`;
   const sItems = def.code === '09-5' && TEXT[imgKey(img)] ? TEXT[imgKey(img)].filter((it) => sKey(it) in sRepl) : [];
   const textItems0 = def.code === '09-5' && TEXT[imgKey(img)] ? TEXT[imgKey(img)].filter((it) => !(sKey(it) in sRepl)) : TEXT[imgKey(img)] && def.code === '12' && !consented() ? TEXT[imgKey(img)].filter((it) => !it.t.startsWith('AI 맞춤 추천에서도')) : TEXT[imgKey(img)];
@@ -668,6 +675,13 @@ export default function DjScreen() {
             </div>
           );
         })}
+        {def.code === '09-5' && (
+          // AI 핵심 요약 기준 시각 옆: 언제 다시 만드는지 알려 준다
+          <div title="펀드핏 AI가 매일 오전 9시에 신청 이력과 ERP 자료를 다시 읽고 요약을 새로 만들어요" style={{ position: 'absolute', left: 660, top: 359.9, height: 17.2, lineHeight: '17.2px', zIndex: 5, fontSize: 11.5, color: '#7b7f8a', whiteSpace: 'nowrap', fontFamily: "'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif", display: 'flex', alignItems: 'center', gap: 4 }}>
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54M13 3v2.5h-2.5" fill="none" stroke="#8b8f99" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            매일 오전 9시 자동 갱신
+          </div>
+        )}
         {def.code === '12' && !consented() && (
           // 동의 전에는 AI 맞춤 추천 결과가 없으니 '우리 회사에 맞는 공고로 나왔어요' 문구를 감춘다
           <div style={{ position: 'absolute', left: 620, top: 489, width: 330, height: 24, zIndex: 5, background: '#fff', pointerEvents: 'none' }} />
