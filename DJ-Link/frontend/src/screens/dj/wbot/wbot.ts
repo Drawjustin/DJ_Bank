@@ -22,6 +22,28 @@ const CHAT_URL: string = import.meta.env.VITE_DJ_CHAT_URL ?? '';
 const CHAT_WAIT = 30000;
 /** 공고 상세 추천 질문 가운데 공고 PDF로 답할 수 있는 것 (나머지는 서비스 안내라서 준비된 답변을 쓴다) */
 const AI_KEYS = ['!fit', '!age', '!pdoc'];
+/** 대화에 올릴 수 있는 참조 파일 (답변 서버가 읽을 수 있는 형식만) */
+const FILE_MAX = 3;
+const FILE_BYTES = 3 * 1024 * 1024;
+const FILE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.gif,.txt,.csv,.md';
+const FILE_EXT: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', txt: 'text/plain', csv: 'text/csv', md: 'text/markdown' };
+/** 파일만 올리고 질문을 비워 두면 대신 보내는 질문 */
+const FILE_Q = '첨부한 파일 내용을 정리해 주세요.';
+type RefFile = { name: string; type: string; size: number; data: string };
+const kb = (n: number) => (n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + 'KB' : (n / 1024 / 1024).toFixed(1) + 'MB');
+const b64 = (buf: ArrayBuffer) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+/** 큰 사진은 긴 변 2000px JPEG로 줄여서 올린다 */
+async function shrink(f: File): Promise<{ type: string; buf: ArrayBuffer } | null> {
+  try {
+    const bmp = await createImageBitmap(f);
+    const r = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+    return blob ? { type: 'image/jpeg', buf: await blob.arrayBuffer() } : null;
+  } catch { return null; }
+}
 
 const WB_FACE = (cls: string) => '<svg class="' + cls + '" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="wbg' + cls + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7eeff"/><stop offset="1" stop-color="#efe7ff"/></linearGradient></defs><circle cx="60" cy="60" r="56" fill="url(#wbg' + cls + ')"/><circle cx="60" cy="64" r="30" fill="#fff"/><path d="M31 64a29 29 0 0 1 58 0" fill="none" stroke="#2f5bea" stroke-width="6" stroke-linecap="round"/><rect x="23" y="58" width="12" height="20" rx="6" fill="#2f5bea"/><rect x="85" y="58" width="12" height="20" rx="6" fill="#2f5bea"/><path d="M91 78c0 10-8 15-20 15" fill="none" stroke="#2f5bea" stroke-width="5" stroke-linecap="round"/><circle cx="69" cy="93" r="4.5" fill="#2f5bea"/><circle cx="49" cy="64" r="4.4" fill="#1f2a44"/><circle cx="71" cy="64" r="4.4" fill="#1f2a44"/><path d="M51 75q9 7 18 0" fill="none" stroke="#1f2a44" stroke-width="3.6" stroke-linecap="round"/><path d="M96 12l3.6 11.4L111 27l-11.4 3.6L96 42l-3.6-11.4L81 27l11.4-3.6z" fill="#8b6cff"/><path d="M108 40l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="#7fb2ff"/></svg>';
 export const BOT_FACE = WB_FACE;
@@ -41,7 +63,9 @@ const IC = {
   info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
   spark: '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M10 2l2 6.5L18.5 10 12 12l-2 6.5L8 12 1.5 10 8 8z" fill="#b9a2ff"/><path d="M18 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" fill="#d6c8ff"/></svg>',
   plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  cam: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>',
+  clip: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg>',
+  file: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>',
+  xs: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 const TOPIC_GI: Record<string, string> = { find: 'q_find', ai: 'q_ai', status: 'q_status', consent: 'q_inquiry', acct: 'q_transfer' };
 const ANN = ['※ 기업마당 공고 데이터 기준일: ' + AS_OF + ' ※', "※ AI 맞춤 추천 서비스 'DJ Bank AI' 오픈 안내 ※", '※ AI 추천에 쓰인 기업 정보는 대출 심사에 쓰이지 않아요 ※'];
@@ -77,11 +101,11 @@ function weAnswer(k: string): Ans | null {
 const P_TITLE = '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고';
 const P_URL = 'https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000118786';
 
-type Src = { name: string; url: string; ext?: boolean } | null;
+type Src = { name: string; url: string; ext?: boolean; plain?: boolean } | null;
 type Ans = { html: string; src: Src; ai?: { text: string; inPdf: boolean } };
-type AiRes = { ok: boolean; text?: string; inPdf?: boolean; needConsent?: boolean; pages?: number[] };
+type AiRes = { ok: boolean; text?: string; inPdf?: boolean; inFile?: boolean; needConsent?: boolean; pages?: number[] };
 type It = { k: string; sub?: string };
-type Msg = { q: string; at: Date; it: It; ctx: boolean; a: Ans | null; aAt?: Date; stopped?: boolean; ai?: boolean };
+type Msg = { q: string; at: Date; it: It; ctx: boolean; a: Ans | null; aAt?: Date; stopped?: boolean; ai?: boolean; files?: { name: string; size: number }[]; notice?: boolean };
 
 const bold = (t: string) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 const CI = '<span class="wb-ci">1</span>';
@@ -143,21 +167,29 @@ function aiHtml(text: string): string {
   return out;
 }
 
-/** 공고 PDF를 읽고 온 답변. PDF에 없는 내용이면 출처를 붙이지 않는다. */
-function aiAnswer(r: AiRes, it: It, consented: boolean): Ans {
+/** 공고 PDF(와 참조 파일)를 읽고 온 답변. 근거가 없는 답이면 출처를 붙이지 않는다. */
+function aiAnswer(r: AiRes, it: It, consented: boolean, notice = true, files: RefFile[] = []): Ans {
   const text = r.text ?? '';
   const inPdf = r.inPdf !== false;
+  const fileSrc: Src = r.inFile && files.length ? { name: '첨부 파일: ' + files.map((f) => f.name).join(', '), url: '', plain: true } : null;
   let body = aiHtml(text);
-  if (inPdf) body = body.replace('</p>', CI + '</p>');
+  if (!notice) {
+    if (fileSrc && inPdf) body = body.replace('</p>', CI + '</p>');
+    return { html: body, src: inPdf ? fileSrc : null, ai: { text, inPdf } };
+  }
+  if (inPdf || fileSrc) body = body.replace('</p>', CI + '</p>');
   if (r.needConsent && !consented) body += '<p>' + A('#ai-p-consent', '서비스 이용 동의하기') + '</p>';
   if (it.k === 'p' && it.sub === 'pdoc') body += '<p>' + bold('**DJ Bank 이용 안내**: 사업자등록증 사본과 최근 결산 재무제표는 WEHAGO 회계 메뉴에서 바로 뽑을 수 있어요.') + '</p><p>' + A('#apply-118786', '신청 준비 바로가기') + '</p>';
   const pages = (r.pages ?? []).filter((n) => Number.isFinite(n));
   return {
     html: '<p>' + bold('**' + P_TITLE + '**') + '</p>' + body,
-    src: inPdf ? { name: '기업마당 공고 원문 PDF' + (pages.length ? ' (' + pages.join(', ') + '쪽)' : ''), url: P_URL, ext: true } : null,
+    src: inPdf ? { name: '기업마당 공고 원문 PDF' + (pages.length ? ' (' + pages.join(', ') + '쪽)' : '') + (fileSrc ? ' · 첨부 파일' : ''), url: P_URL, ext: true } : fileSrc,
     ai: { text, inPdf },
   };
 }
+
+/** 첨부 파일을 읽지 못했을 때 준비된 답변 앞에 붙이는 안내 */
+const FILE_FAIL = '<p class="wb-fnote">' + bold('첨부하신 파일을 지금은 읽지 못했어요. 잠시 뒤 다시 물어봐 주세요.') + '</p>';
 
 /** 이용 동의 전에 DJ Bank AI에 물으면 답 대신 보여 주는 안내 */
 const NEED_CONSENT: Ans = {
@@ -209,6 +241,11 @@ export class WBot {
   abort: AbortController | null = null;
   srcOpen: Record<number, boolean> = {};
   big = false;
+  /** 보내기 전에 입력창에 올려 둔 파일 */
+  pending: RefFile[] = [];
+  /** 이 대화에 올린 참조 파일 (상담 종료 전까지 질문마다 함께 보낸다) */
+  refs: RefFile[] = [];
+  fileNote = '';
   lastMode: 'we' | 'dj' | '' = '';
   el: HTMLElement | null = null;
   host: BotHost;
@@ -220,6 +257,7 @@ export class WBot {
     el.addEventListener('click', this.onClick);
     el.addEventListener('submit', this.onSubmit);
     el.addEventListener('keydown', this.onKey);
+    el.addEventListener('change', this.onChange);
     this.render();
   }
   unmount() {
@@ -227,12 +265,19 @@ export class WBot {
     this.el.removeEventListener('click', this.onClick);
     this.el.removeEventListener('submit', this.onSubmit);
     this.el.removeEventListener('keydown', this.onKey);
+    this.el.removeEventListener('change', this.onChange);
     this.el = null;
   }
   $ = (s: string) => this.el?.querySelector(s) as HTMLInputElement | null;
 
   ask(q: string, key: string | null) {
     if (this.busy) return;
+    // 입력창에 올려 둔 파일은 이 질문과 함께 대화의 참조 파일이 된다
+    const sent = this.pending;
+    this.pending = [];
+    this.fileNote = '';
+    sent.forEach((f) => { if (!this.refs.some((r) => r.name === f.name && r.size === f.size)) this.refs.push(f); });
+    const files = sent.length ? sent.map((f) => ({ name: f.name, size: f.size })) : undefined;
     const ctx = this.host.ctx();
     let it: It = key ? (key.charAt(0) === '!' ? { k: 'p', sub: key.slice(1) } : { k: key }) : intent(q, ctx);
     if (!key && this.host.mode() === 'we') {
@@ -245,7 +290,7 @@ export class WBot {
     this.tab = 'talk';
     // 공고 상세의 DJ Bank AI는 이용 동의 전에는 답하지 않고, 먼저 동의하라고 안내한다
     if (this.host.mode() === 'dj' && !this.host.consented()) {
-      this.msgs.push({ q, at: new Date(), it: { k: 'consent' }, ctx, a: null });
+      this.msgs.push({ q, at: new Date(), it: { k: 'consent' }, ctx, a: null, files });
       const at = this.msgs.length - 1;
       this.busy = window.setTimeout(() => {
         this.busy = null;
@@ -257,14 +302,18 @@ export class WBot {
       return;
     }
     // 공고 상세의 DJ Bank AI: 직접 쓴 질문과 공고 내용 질문은 답변 서버(공고 PDF)에 묻는다
-    const ai = !!CHAT_URL && ctx && this.host.mode() === 'dj' && (!key || AI_KEYS.includes(key));
-    this.msgs.push({ q, at: new Date(), it, ctx, a: null, ai });
+    // 참조 파일을 올린 대화에서는 어느 챗봇이든 직접 쓴 질문을 답변 서버에 묻는다
+    const notice = ctx && this.host.mode() === 'dj';
+    const refs = this.refs.slice();
+    const ai = !!CHAT_URL && ((notice && (!key || AI_KEYS.includes(key))) || (!!refs.length && !key));
+    this.msgs.push({ q, at: new Date(), it, ctx, a: null, ai, files, notice });
     const idx = this.msgs.length - 1;
-    const prepared = () => weAnswer(it.k) ?? answer(it, ctx, this.host.consented());
+    const prepared0 = () => weAnswer(it.k) ?? answer(it, ctx, this.host.consented());
+    const prepared = (): Ans => { const a = prepared0(); return refs.length && !key ? { ...a, html: FILE_FAIL + a.html } : a; };
     if (ai) {
       const ac = new AbortController();
       const consented = this.host.consented();
-      const history = this.msgs.slice(0, idx).filter((m) => m.a?.ai).slice(-3).map((m) => ({ q: m.q, a: m.a!.ai!.text, inPdf: m.a!.ai!.inPdf }));
+      const history = this.msgs.slice(0, idx).filter((m) => m.a?.ai && !!m.notice === notice).slice(-3).map((m) => ({ q: m.q, a: m.a!.ai!.text, inPdf: m.a!.ai!.inPdf }));
       const t0 = Date.now();
       // 이 번호가 그대로면 아직 이 질문을 기다리는 중이다 (그만두기, 화면 바뀜이면 달라진다)
       const token = window.setTimeout(() => ac.abort(), CHAT_WAIT);
@@ -278,9 +327,9 @@ export class WBot {
         if (m) { m.a = a; m.aAt = new Date(); }
         this.render();
       };
-      fetch(CHAT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, consented, company: consented ? companyLines() : [], history }), signal: ac.signal })
+      fetch(CHAT_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, consented, company: consented ? companyLines() : [], history, notice, bot: this.host.mode(), files: refs.map((f) => ({ name: f.name, type: f.type, data: f.data })) }), signal: ac.signal })
         .then((r) => r.json() as Promise<AiRes>)
-        .then((r) => (r && r.ok && r.text ? aiAnswer(r, it, consented) : prepared()))
+        .then((r) => (r && r.ok && r.text ? aiAnswer(r, it, consented, notice, refs) : prepared()))
         // 서버가 응답하지 않거나 오류면 준비된 답변으로 돌아간다
         .catch(() => prepared())
         .then((a) => { clearTimeout(token); window.setTimeout(() => show(a), Math.max(0, 1500 - (Date.now() - t0))); });
@@ -326,7 +375,8 @@ export class WBot {
     const sug = we ? WE_SUG : ctx ? CTX_Q.map((x) => ['!' + x[0], x[1]]) : SUG;
     const face = (cls: string) => (we ? '<img class="' + cls + ' weav" src="' + WE_CHAR + '" alt="">' : WB_FACE(cls));
     const off = !!this.busy;
-    const ta = '<div class="wb-ta' + (off ? ' off' : '') + '"><form id="wbTalkForm"><textarea id="wbTalkIn" rows="2" placeholder="' + (off ? '잠시만 기다려 주세요. 곧 이어서 안내해 드릴게요.' : '업무 중 궁금한 내용을 편하게 입력해 주세요.') + '" aria-label="챗봇 질문 입력"' + (off ? ' disabled' : '') + '></textarea><div class="tools"><button type="button" class="att" aria-label="파일 첨부" disabled>' + IC.plus + '</button><button type="button" class="att" aria-label="사진 첨부" disabled>' + IC.cam + '</button><button type="submit" class="wb-send" aria-label="보내기"' + (off ? ' disabled' : '') + '>' + IC.send + '</button></div></form></div>';
+    const chips = this.pending.length || this.fileNote ? '<div class="wb-files">' + this.pending.map((f, i) => '<span class="wb-fchip">' + IC.file + '<span class="n">' + esc(f.name) + '</span><span class="s">' + kb(f.size) + '</span><button type="button" data-b="unfile" data-v="' + i + '" aria-label="' + esc(f.name) + ' 빼기">' + IC.xs + '</button></span>').join('') + (this.fileNote ? '<span class="wb-fnote">' + esc(this.fileNote) + '</span>' : '') + '</div>' : '';
+    const ta = '<div class="wb-ta' + (off ? ' off' : '') + '"><form id="wbTalkForm">' + chips + '<textarea id="wbTalkIn" rows="2" placeholder="' + (off ? '잠시만 기다려 주세요. 곧 이어서 안내해 드릴게요.' : '업무 중 궁금한 내용을 편하게 입력해 주세요.') + '" aria-label="챗봇 질문 입력"' + (off ? ' disabled' : '') + '></textarea><div class="tools"><button type="button" class="att" data-b="attach" aria-label="참조 파일 첨부" title="참조 파일 첨부 (PDF · 이미지 · TXT · CSV, 파일당 3MB, 최대 ' + FILE_MAX + '개)"' + (off ? ' disabled' : '') + '>' + IC.clip + '</button><input type="file" id="wbFile" hidden multiple accept="' + FILE_ACCEPT + '"><span class="fhint">' + (this.refs.length ? '참조 파일 ' + this.refs.length + '개를 보고 답해요' : '') + '</span><button type="submit" class="wb-send" aria-label="보내기"' + (off ? ' disabled' : '') + '>' + IC.send + '</button></div></form></div>';
     if (!this.msgs.length) {
       return '<div class="wb-hd"><button type="button" class="back" data-b="tab" data-v="home" aria-label="홈으로">' + IC.back + '</button><strong>새로운 상담</strong><span class="cv">' + IC.down + '</span></div>' +
         '<div class="wb-body"><div class="wb-intro">' + face('art') + '<strong>안내</strong><p>안녕하세요! ' + (we ? 'AI WE봇' : 'DJ Bank AI') + '입니다.</p><p style="margin-top:14px">궁금하신 내용을 알려주시면 친절하게 안내해드릴게요.</p></div>' +
@@ -334,18 +384,18 @@ export class WBot {
         '<div class="wb-sec" style="margin-bottom:0"><h3>' + IC.info + '다른 도움이 필요하신가요?</h3></div></div>' + ta;
     }
     const last = this.msgs[this.msgs.length - 1];
-    const title = last.a || !off ? (last.ai ? TITLE.p : WE_TITLE[last.it.k] || TITLE[last.it.k] || TITLE.none) : '새로운 상담';
+    const title = last.a || !off ? (last.ai ? (last.notice ? TITLE.p : '참조 파일 문의') : WE_TITLE[last.it.k] || TITLE[last.it.k] || TITLE.none) : '새로운 상담';
     let log = '<div class="wb-day">' + esc(day(this.msgs[0].at)) + '</div>';
     this.msgs.forEach((m, i) => {
-      log += '<div class="wb-me">' + esc(m.q) + '</div><div class="wb-tm r">' + time(m.at) + '</div>' + face('wb-av');
+      log += '<div class="wb-me">' + esc(m.q) + (m.files ? '<span class="wb-mfiles">' + m.files.map((f) => '<span class="wb-fchip">' + IC.file + '<span class="n">' + esc(f.name) + '</span><span class="s">' + kb(f.size) + '</span></span>').join('') + '</span>' : '') + '</div><div class="wb-tm r">' + time(m.at) + '</div>' + face('wb-av');
       if (m.a) {
         log += '<div class="wb-ans"><div class="svc">※ 문의주신 서비스: ' + (WE_TITLE[m.it.k] && m.it.k !== 'djbank' ? 'WEHAGO' : 'DJ Bank') + '</div>' + m.a.html + '<p>궁금하신 점이 해결되셨나요? 더 필요한 내용이 있으시면 아래에 이어서 문의를 남겨 주세요.</p></div>' +
-          (m.a.src ? '<button type="button" class="wb-src" data-b="src" data-v="' + i + '" aria-expanded="' + !!this.srcOpen[i] + '">출처 1</button>' + (this.srcOpen[i] ? '<div class="wb-srcl">1. ' + (m.a.src.ext ? '<a href="' + esc(m.a.src.url) + '" target="_blank" rel="noopener">' + esc(m.a.src.name) + '</a>' : m.a.src === WE_SRC ? esc(m.a.src.name) : '<a href="' + esc(m.a.src.url) + '">' + esc(m.a.src.name) + '</a>') + '</div>' : '') : '') +
+          (m.a.src ? '<button type="button" class="wb-src" data-b="src" data-v="' + i + '" aria-expanded="' + !!this.srcOpen[i] + '">출처 1</button>' + (this.srcOpen[i] ? '<div class="wb-srcl">1. ' + (m.a.src.ext ? '<a href="' + esc(m.a.src.url) + '" target="_blank" rel="noopener">' + esc(m.a.src.name) + '</a>' : m.a.src === WE_SRC || m.a.src.plain ? esc(m.a.src.name) : '<a href="' + esc(m.a.src.url) + '">' + esc(m.a.src.name) + '</a>') + '</div>' : '') : '') +
           '<div class="wb-tm" style="margin:4px 0 14px">' + time(m.aAt!) + '</div>';
       } else if (m.stopped) {
         log += '<div class="wb-tm" style="margin:0 0 14px">' + time(m.at) + '</div>';
       } else {
-        log += '<div class="wb-load" role="status"><div class="bar"><i></i></div><div class="lh"><span class="dots"><i></i><i></i><i></i></span>고객님의 문의 내용을 확인하고 있습니다.' + IC.down + '</div><div class="st">' + (m.ai ? '<b>공고 원문 PDF를 확인하고 있습니다</b><span>공고 PDF에서 문의하신 내용과 관련된 부분을 찾고 있어요</span>' : '<b>고객님의 문의 내용을 확인하고 있습니다</b><span>문의하신 내용을 이해하고, 검색에 활용할 키워드를 만들고 있어요</span>') + '</div></div><div class="wb-tm" style="margin-top:6px">' + time(m.at) + '</div><button type="button" class="wb-stop" data-b="stop"><i></i>다른 질문할래요</button>';
+        log += '<div class="wb-load" role="status"><div class="bar"><i></i></div><div class="lh"><span class="dots"><i></i><i></i><i></i></span>고객님의 문의 내용을 확인하고 있습니다.' + IC.down + '</div><div class="st">' + (m.ai && !m.notice ? '<b>첨부하신 파일을 확인하고 있습니다</b><span>참조 파일에서 문의하신 내용과 관련된 부분을 찾고 있어요</span>' : m.ai ? '<b>공고 원문 PDF를 확인하고 있습니다</b><span>공고 PDF' + (this.refs.length ? '와 첨부하신 파일' : '') + '에서 문의하신 내용과 관련된 부분을 찾고 있어요</span>' : '<b>고객님의 문의 내용을 확인하고 있습니다</b><span>문의하신 내용을 이해하고, 검색에 활용할 키워드를 만들고 있어요</span>') + '</div></div><div class="wb-tm" style="margin-top:6px">' + time(m.at) + '</div><button type="button" class="wb-stop" data-b="stop"><i></i>다른 질문할래요</button>';
       }
     });
     return '<div class="wb-hd"><button type="button" class="back" data-b="tab" data-v="home" aria-label="홈으로">' + IC.back + '</button><strong>' + esc(title) + '</strong><span class="cv">' + IC.down + '</span>' + (off ? '' : '<button type="button" class="end" data-b="end">상담 종료</button>') + '</div>' +
@@ -363,7 +413,7 @@ export class WBot {
     if (!box) return;
     const md = this.host.mode();
     if (md !== this.lastMode) {
-      if (this.lastMode) { if (this.busy) { clearTimeout(this.busy); this.busy = null; this.abort?.abort(); this.abort = null; } this.msgs = []; this.srcOpen = {}; this.tab = 'home'; this.ann = 0; this.annOpen = false; }
+      if (this.lastMode) { if (this.busy) { clearTimeout(this.busy); this.busy = null; this.abort?.abort(); this.abort = null; } this.msgs = []; this.srcOpen = {}; this.pending = []; this.refs = []; this.fileNote = ''; this.tab = 'home'; this.ann = 0; this.annOpen = false; }
       this.lastMode = md;
     }
     if (!this.open) { box.innerHTML = ''; return; }
@@ -395,17 +445,45 @@ export class WBot {
     if (k === 'ann') { this.annOpen = !this.annOpen; if (!this.annOpen) this.ann = (this.ann + 1) % ANN.length; this.render(); return; }
     if (k === 'ask') { this.ask(b.dataset.q ?? '', b.dataset.k ?? null); return; }
     if (k === 'stop') { if (this.busy) { clearTimeout(this.busy); this.busy = null; this.abort?.abort(); this.abort = null; const m = this.msgs[this.msgs.length - 1]; if (m && !m.a) m.stopped = true; } this.render(); return; }
-    if (k === 'end') { if (this.busy) return; this.msgs = []; this.srcOpen = {}; this.render(); return; }
+    if (k === 'end') { if (this.busy) return; this.msgs = []; this.srcOpen = {}; this.pending = []; this.refs = []; this.fileNote = ''; this.render(); return; }
+    if (k === 'attach') { if (!this.busy) this.$('#wbFile')?.click(); return; }
+    if (k === 'unfile') { this.pending.splice(Number(v), 1); this.fileNote = ''; this.render(); return; }
     if (k === 'src') { this.srcOpen[Number(v)] = !this.srcOpen[Number(v)]; this.render(); return; }
     if (k === 'big') { this.big = v === '1'; this.render(); return; }
   };
   onSubmit = (e: Event) => {
     e.preventDefault();
     const inp = (e.target as HTMLElement).id === 'wbHomeForm' ? this.$('#wbHomeIn') : this.$('#wbTalkIn');
-    const q = inp ? inp.value.trim() : '';
+    let q = inp ? inp.value.trim() : '';
+    if (!q && this.pending.length && inp?.id === 'wbTalkIn') q = FILE_Q;
     if (!q || this.busy || !inp) return;
     inp.value = '';
     this.ask(q, null);
+  };
+  /** 파일을 고르면 형식과 크기를 보고 입력창에 올려 둔다 (보내기를 눌러야 질문과 함께 간다) */
+  onChange = async (e: Event) => {
+    const inp = e.target as HTMLInputElement;
+    if (inp.id !== 'wbFile' || !inp.files) return;
+    const picked = Array.from(inp.files);
+    inp.value = '';
+    const notes: string[] = [];
+    for (const f of picked) {
+      if (this.refs.length + this.pending.length >= FILE_MAX) { notes.push('참조 파일은 한 상담에 ' + FILE_MAX + '개까지 올릴 수 있어요.'); break; }
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      let type = FILE_EXT[ext] ?? '';
+      if (!type) { notes.push(f.name + ': PDF, 이미지, TXT, CSV 파일만 올릴 수 있어요.'); continue; }
+      let buf: ArrayBuffer | null = null;
+      if (type.startsWith('image/') && f.size > FILE_BYTES && type !== 'image/gif') { const r = await shrink(f); if (r) { type = r.type; buf = r.buf; } }
+      if (!buf) { if (f.size > FILE_BYTES) { notes.push(f.name + ': 파일 하나는 3MB까지 올릴 수 있어요.'); continue; } buf = await f.arrayBuffer(); }
+      if (buf.byteLength > FILE_BYTES) { notes.push(f.name + ': 파일 하나는 3MB까지 올릴 수 있어요.'); continue; }
+      const size = buf.byteLength;
+      if ([...this.refs, ...this.pending].some((x) => x.name === f.name && x.size === size)) continue;
+      this.pending.push({ name: f.name, type, size, data: b64(buf) });
+    }
+    this.fileNote = notes[0] ?? (CHAT_URL ? '' : '지금은 답변 서버에 연결되지 않아 파일 내용을 읽지 못해요.');
+    this.tab = 'talk';
+    this.render();
+    this.$('#wbTalkIn')?.focus({ preventScroll: true });
   };
   onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLTextAreaElement;
