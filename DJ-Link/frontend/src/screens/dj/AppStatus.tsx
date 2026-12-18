@@ -16,7 +16,7 @@ const HIDE = 'djlink.dj.hide';
 
 export type Stage = 'draft' | 'done' | 'review' | 'won';
 type App = {
-  id: string; stage: Stage; kind: '정책자금' | '보조금 지원 사업'; tags: string[]; open?: boolean;
+  id: string; ref?: string; stage: Stage; kind: '정책자금' | '보조금 지원 사업'; tags: string[]; open?: boolean;
   t: string; org: string; what: string; start: string; period: string; to?: string;
 };
 
@@ -35,6 +35,22 @@ const WON: App[] = [
 ];
 const kb2 = (stage: Stage): App => ({ id: 'kb2', stage, kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (2회차)', org: '중소벤처기업진흥공단', what: stage === 'won' ? '1억 3,200만 원 선정 · OEM 발주서 기반 운전자금' : '발주서당 1.5억 원 이내 · 남은 연 한도 2억 3,000만 원', start: '2026.12.08', period: '예산 소진시까지', to: '03-1' });
 
+/** 정책자금 찾기(끼워 넣은 policy.html)에서 신청한 공고. 그쪽이 sessionStorage에 적어 둔다 */
+export const APPS = 'djlink.dj.apps';
+type RefApp = { id: string; status: string; checks?: Record<string, number>; date?: string; sub?: string; t: string; org: string; k: string; c2?: string; period: string; n: string; prog?: number };
+const REF_STAGE: Record<string, Stage> = { '작성중': 'draft', '접수 완료': 'done', '심사중': 'review', '선정': 'won' };
+const STAGE_TXT: Record<Stage, string> = { draft: '작성중', done: '접수 완료', review: '심사중', won: '선정' };
+const readRef = (): RefApp[] => { try { const l = JSON.parse(sessionStorage.getItem(APPS) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+const writeRef = (l: RefApp[]) => sessionStorage.setItem(APPS, JSON.stringify(l));
+const dot = (d?: string) => (d || '').replace(/-/g, '.');
+const refApps = (): App[] => readRef().filter((r) => REF_STAGE[r.status]).map((r) => {
+  const stage = REF_STAGE[r.status];
+  return {
+    id: 'ref:' + r.id, ref: r.n, stage, kind: r.k === 's' ? '보조금 지원 사업' : '정책자금', tags: r.c2 ? [r.c2] : [], t: r.t, org: r.org, start: dot(r.date), period: r.period,
+    what: stage === 'draft' ? `신청 준비 ${r.prog ?? 0}% · 자격 확인과 서류를 체크하고 있어요` : stage === 'done' ? `${dot(r.sub || r.date)} 접수 · 소관기관 심사 결과를 기다려요` : stage === 'review' ? '소관기관 심사 중' : '선정 완료',
+  };
+});
+
 const STAGES: { k: Stage; label: string; code: string }[] = [
   { k: 'draft', label: '작성중', code: '09-1' }, { k: 'done', label: '접수 완료', code: '09-2' },
   { k: 'review', label: '심사중', code: '09-3' }, { k: 'won', label: '선정 완료', code: '09-4' },
@@ -51,8 +67,10 @@ const tag = (txt: string, bg: string, fg: string) => (
   <span key={txt} style={{ display: 'inline-flex', alignItems: 'center', height: 24, padding: '0 8px', borderRadius: 4, background: bg, color: fg, fontSize: 13, fontWeight: 700 }}>{txt}</span>
 );
 
-export default function AppStatus({ code, go, note, notice, onHeight }: {
+export default function AppStatus({ code, go, note, notice, onHeight, openRef }: {
   code: string; go: (c: string) => void; note: (m: string) => void; notice: (k: string) => void; onHeight: (h: number) => void;
+  /** 정책자금 찾기를 이 주소(#p-번호 · #apply-번호)로 연다 */
+  openRef: (hash: string) => void;
 }) {
   const filter = filterOf(code);
   const [hide, setHide] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(HIDE) || '[]'); } catch { return []; } });
@@ -61,7 +79,7 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
   const [, setTick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const st = sessionStorage.getItem(KB2);
-  const all = [...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => a.id === 'kb2' || !hide.includes(a.id)); // K-뷰티론 2회차는 숨김 목록 대신 신청 상태로만 보인다 (삭제 후 다시 신청하면 다시 보이게)
+  const all = [...refApps(), ...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => a.id === 'kb2' || !hide.includes(a.id)); // K-뷰티론 2회차는 숨김 목록 대신 신청 상태로만 보인다 (삭제 후 다시 신청하면 다시 보이게)
   const list = filter ? all.filter((a) => a.stage === filter) : all;
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(page, pages);
@@ -72,7 +90,8 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
   useLayoutEffect(() => { if (box.current) onHeight(122 + box.current.offsetHeight); });
 
   const remove = (a: App) => {
-    if (a.id === 'kb2') { sessionStorage.removeItem(KB2); setTick((t) => t + 1); } // 신청 기록만 지운다: 다시 신청하면 처음(작성중)부터 다시 보인다
+    if (a.ref) { writeRef(readRef().filter((r) => 'ref:' + r.id !== a.id)); setTick((t) => t + 1); }
+    else if (a.id === 'kb2') { sessionStorage.removeItem(KB2); setTick((t) => t + 1); } // 신청 기록만 지운다: 다시 신청하면 처음(작성중)부터 다시 보인다
     else {
       const next = [...hide, a.id];
       setHide(next);
@@ -82,8 +101,9 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
     note('신청 현황 목록에서 삭제했어요.');
   };
   /** K-뷰티론 2회차 상태를 버튼으로 바꾼다. 단계별로 걸러 보는 중이면 옮겨 간 단계로 따라간다 */
-  const move = (to: 'done' | 'review' | 'won', back = false) => {
-    sessionStorage.setItem(KB2, to);
+  const move = (a: App, to: 'done' | 'review' | 'won', back = false) => {
+    if (a.ref) writeRef(readRef().map((r) => ('ref:' + r.id === a.id ? { ...r, status: STAGE_TXT[to] } : r)));
+    else sessionStorage.setItem(KB2, to);
     setTick((t) => t + 1);
     const label = to === 'done' ? '접수 완료' : to === 'review' ? '심사중' : '선정 완료';
     note(back ? `상태를 ${label}로 되돌렸어요.` : to === 'won' ? '선정 완료로 바꿨어요. 선정 금액과 집행 일정은 자금 비서에서 이어서 챙길 수 있어요.' : '심사중으로 바꿨어요. 결과가 나오면 선정 완료로 바꿔 주세요.');
@@ -152,7 +172,7 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
                         {tag(stTxt, stBg, stFg)}
                         {a.open && tag('상시 접수', '#e8eefe', '#2f5bea')}
                       </div>
-                      <div role="button" onClick={() => (a.to ? go(a.to) : note('접수가 끝난 공고예요. 공고 원문은 기업마당에서 볼 수 있어요.'))} style={{ marginTop: 10, fontSize: 18, fontWeight: 700, cursor: 'pointer' }}>{a.t}</div>
+                      <div role="button" onClick={() => (a.ref ? openRef('#p-' + a.ref) : a.to ? go(a.to) : note('접수가 끝난 공고예요. 공고 원문은 기업마당에서 볼 수 있어요.'))} style={{ marginTop: 10, fontSize: 18, fontWeight: 700, cursor: 'pointer' }}>{a.t}</div>
                       <div style={{ marginTop: 8, fontSize: 14, color: '#6b7280' }}>
                         <span style={{ color: '#2f5bea' }}>{a.org}</span><span style={{ margin: '0 8px', color: '#d1d5db' }}>|</span>지원 내용 <b style={{ color: '#1f2329' }}>{a.what}</b>
                       </div>
@@ -171,11 +191,11 @@ export default function AppStatus({ code, go, note, notice, onHeight }: {
                     ))}
                   </div>
                   <div style={{ borderTop: '1px solid #eef0f3', marginTop: 14, paddingTop: 14, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                    {a.stage === 'draft' && <button type="button" onClick={() => go('12')} style={solid}>이어서 작성</button>}
-                    {a.id === 'kb2' && a.stage !== 'draft' && <button type="button" onClick={() => go('03-1')} style={outline}>공고 보기</button>}
-                    {a.id === 'kb2' && (a.stage === 'review' || a.stage === 'won') && <button type="button" onClick={() => move(a.stage === 'won' ? 'review' : 'done', true)} style={outline}>이전 단계로</button>}
-                    {a.id === 'kb2' && a.stage === 'done' && <button type="button" onClick={() => move('review')} style={solid}>심사중으로 변경</button>}
-                    {a.id === 'kb2' && a.stage === 'review' && <button type="button" onClick={() => move('won')} style={solid}>선정 완료로 변경</button>}
+                    {a.stage === 'draft' && <button type="button" onClick={() => (a.ref ? openRef('#apply-' + a.ref) : go('12'))} style={solid}>이어서 작성</button>}
+                    {(a.id === 'kb2' || a.ref) && a.stage !== 'draft' && <button type="button" onClick={() => (a.ref ? openRef('#p-' + a.ref) : go('03-1'))} style={outline}>공고 보기</button>}
+                    {(a.id === 'kb2' || a.ref) && (a.stage === 'review' || a.stage === 'won') && <button type="button" onClick={() => move(a, a.stage === 'won' ? 'review' : 'done', true)} style={outline}>이전 단계로</button>}
+                    {(a.id === 'kb2' || a.ref) && a.stage === 'done' && <button type="button" onClick={() => move(a, 'review')} style={solid}>심사중으로 변경</button>}
+                    {(a.id === 'kb2' || a.ref) && a.stage === 'review' && <button type="button" onClick={() => move(a, 'won')} style={solid}>선정 완료로 변경</button>}
                     <button type="button" onClick={() => setAsk(a)} style={outline}>목록에서 삭제</button>
                   </div>
                 </div>

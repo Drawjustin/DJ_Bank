@@ -653,7 +653,7 @@ export default function DjScreen() {
             </div>
           </div>
         )}
-        {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} />}
+        {coded && <AppStatus code={def.code} go={go} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} onHeight={setStatusH} openRef={(h) => { setRefStart(h); nav('/dj/01'); }} />}
         {!(live && refH) && !coded && <img src={img} alt={def.title} draggable={false} decoding="sync" style={{ position: 'absolute', left: CX, top: CY, display: 'block', width: 1440 - CX, height: (live ? def.h : H) - CY }} />}
         {/* 신청 현황 통계: K-뷰티론 2회차 상태에 맞춰 숫자 · 문구를 바꿔 그린다 */}
         {def.code === '09-5' && kb2raw === 'won' && (
