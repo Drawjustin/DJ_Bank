@@ -345,12 +345,22 @@ export class WBot {
     this.render();
   }
 
+  /** 입력창 위에 보이는 올려 둔 파일 (보내기 전) */
+  chipsHtml() {
+    return this.pending.length || this.fileNote ? '<div class="wb-files">' + this.pending.map((f, i) => '<span class="wb-fchip">' + IC.file + '<span class="n">' + esc(f.name) + '</span><span class="s">' + kb(f.size) + '</span><button type="button" data-b="unfile" data-v="' + i + '" aria-label="' + esc(f.name) + ' 빼기">' + IC.xs + '</button></span>').join('') + (this.fileNote ? '<span class="wb-fnote">' + esc(this.fileNote) + '</span>' : '') + '</div>' : '';
+  }
+
+  /** 홈의 첫 질문 입력창: 여기서도 참조 파일을 올릴 수 있다 */
+  homeIn() {
+    return '<div class="wb-in"><form id="wbHomeForm">' + this.chipsHtml() + '<div class="row"><input id="wbHomeIn" type="text" autocomplete="off" placeholder="업무 중 궁금한 내용을 편하게 입력해 주세요." aria-label="챗봇 질문 입력"><button type="button" class="att" data-b="attach" aria-label="참조 파일 첨부" title="참조 파일 첨부 (PDF · 이미지 · TXT · CSV, 파일당 3MB, 최대 ' + FILE_MAX + '개)">' + IC.clip + '</button><input type="file" id="wbFile" hidden multiple accept="' + FILE_ACCEPT + '"><button type="submit" class="wb-send" aria-label="보내기">' + IC.send + '</button></div></form></div>';
+  }
+
   weHomeHtml() {
     const ann = this.annOpen ? '<ul>' + WE_ANN.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '';
     const a = this.ann % WE_ANN.length;
     return '<div class="wb-body wb-home"><div class="wb-ann"><button type="button" class="h" data-b="ann" aria-expanded="' + this.annOpen + '"><span class="ico">' + IC.mega + '</span><span class="t">' + esc(WE_ANN[a]) + '</span><span class="n"><b>' + (a + 1) + '</b>/' + WE_ANN.length + '</span>' + (this.annOpen ? IC.up : IC.down) + '</button>' + ann + '</div>' +
       '<div class="wb-hero we"><h2>안녕하세요.</h2><p>편리하고 빠른 AI WE봇입니다.<br>궁금하신 내용을 알려주시면<br>친절하게 안내해드릴게요.</p><img class="wechar" src="' + WE_CHAR + '" alt=""></div>' +
-      '<div class="wb-in"><form id="wbHomeForm"><input id="wbHomeIn" type="text" autocomplete="off" placeholder="업무 중 궁금한 내용을 편하게 입력해 주세요." aria-label="챗봇 질문 입력"><button type="submit" class="wb-send" aria-label="보내기">' + IC.send + '</button></form></div>' +
+      this.homeIn() +
       '<div class="wb-sec"><h3>' + IC.rec + '최근 자주 묻는 질문 TOP 5</h3><ol class="wb-top">' + WE_TOP.map((x, i) => '<li><button type="button" data-b="ask" data-k="' + x[0] + '" data-q="' + esc(x[1]) + '"><span class="k">' + (i + 1) + '</span><span>' + esc(x[1]) + '</span></button></li>').join('') + '</ol></div>' +
       '<div class="wb-sec"><h3>' + IC.doc + '이런 주제가 궁금하신가요?</h3><div class="wb-topics we">' + WE_TOPICS.map((x) => '<button type="button" data-b="ask" data-k="' + x[0] + '" data-q="' + esc(x[3]) + '"><span class="ti"><img src="' + x[2] + '" alt=""></span><span class="tl">' + esc(x[1]) + '</span></button>').join('') + '</div></div></div>';
   }
@@ -363,7 +373,7 @@ export class WBot {
     const ctxSec = ctx ? '<div class="wb-sec"><h3>' + IC.spark + '이 공고 추천 질문</h3><ol class="wb-top wb-ctxq">' + CTX_Q.map((x, i) => '<li><button type="button" data-b="ask" data-k="!' + x[0] + '" data-q="' + esc(x[1]) + '"><span class="k">' + (i + 1) + '</span><span>' + esc(x[1]) + '</span></button></li>').join('') + '</ol></div>' : '';
     return '<div class="wb-body wb-home"><div class="wb-ann"><button type="button" class="h" data-b="ann" aria-expanded="' + this.annOpen + '"><span class="ico">' + IC.mega + '</span><span class="t">' + esc(ANN[this.ann]) + '</span><span class="n"><b>' + (this.ann + 1) + '</b>/' + ANN.length + '</span>' + (this.annOpen ? IC.up : IC.down) + '</button>' + ann + '</div>' +
       '<div class="wb-hero"><h2>안녕하세요.</h2><p>' + hero + '</p>' + WB_FACE('art') + '</div>' +
-      '<div class="wb-in"><form id="wbHomeForm"><input id="wbHomeIn" type="text" autocomplete="off" placeholder="업무 중 궁금한 내용을 편하게 입력해 주세요." aria-label="챗봇 질문 입력"><button type="submit" class="wb-send" aria-label="보내기">' + IC.send + '</button></form></div>' +
+      this.homeIn() +
       ctxSec +
       '<div class="wb-sec"><h3>' + IC.rec + '최근 자주 묻는 질문 TOP 5</h3><ol class="wb-top">' + TOP.map((x, i) => '<li><button type="button" data-b="ask" data-k="' + x[0] + '" data-q="' + esc(x[1]) + '"><span class="k">' + (i + 1) + '</span><span>' + esc(x[1]) + '</span></button></li>').join('') + '</ol></div>' +
       '<div class="wb-sec"><h3>' + IC.doc + '이런 주제가 궁금하신가요?</h3><div class="wb-topics">' + TOPICS.map((x) => '<button type="button" data-b="ask" data-k="' + x[0] + '" data-q="' + esc(x[2]) + '"><span class="ti">' + GI[TOPIC_GI[x[0]]] + '</span>' + esc(x[1]) + '</button>').join('') + '</div></div></div>';
@@ -375,7 +385,7 @@ export class WBot {
     const sug = we ? WE_SUG : ctx ? CTX_Q.map((x) => ['!' + x[0], x[1]]) : SUG;
     const face = (cls: string) => (we ? '<img class="' + cls + ' weav" src="' + WE_CHAR + '" alt="">' : WB_FACE(cls));
     const off = !!this.busy;
-    const chips = this.pending.length || this.fileNote ? '<div class="wb-files">' + this.pending.map((f, i) => '<span class="wb-fchip">' + IC.file + '<span class="n">' + esc(f.name) + '</span><span class="s">' + kb(f.size) + '</span><button type="button" data-b="unfile" data-v="' + i + '" aria-label="' + esc(f.name) + ' 빼기">' + IC.xs + '</button></span>').join('') + (this.fileNote ? '<span class="wb-fnote">' + esc(this.fileNote) + '</span>' : '') + '</div>' : '';
+    const chips = this.chipsHtml();
     const ta = '<div class="wb-ta' + (off ? ' off' : '') + '"><form id="wbTalkForm">' + chips + '<textarea id="wbTalkIn" rows="2" placeholder="' + (off ? '잠시만 기다려 주세요. 곧 이어서 안내해 드릴게요.' : '업무 중 궁금한 내용을 편하게 입력해 주세요.') + '" aria-label="챗봇 질문 입력"' + (off ? ' disabled' : '') + '></textarea><div class="tools"><button type="button" class="att" data-b="attach" aria-label="참조 파일 첨부" title="참조 파일 첨부 (PDF · 이미지 · TXT · CSV, 파일당 3MB, 최대 ' + FILE_MAX + '개)"' + (off ? ' disabled' : '') + '>' + IC.clip + '</button><input type="file" id="wbFile" hidden multiple accept="' + FILE_ACCEPT + '"><span class="fhint">' + (this.refs.length ? '참조 파일 ' + this.refs.length + '개를 보고 답해요' : '') + '</span><button type="submit" class="wb-send" aria-label="보내기"' + (off ? ' disabled' : '') + '>' + IC.send + '</button></div></form></div>';
     if (!this.msgs.length) {
       return '<div class="wb-hd"><button type="button" class="back" data-b="tab" data-v="home" aria-label="홈으로">' + IC.back + '</button><strong>새로운 상담</strong><span class="cv">' + IC.down + '</span></div>' +
@@ -455,7 +465,7 @@ export class WBot {
     e.preventDefault();
     const inp = (e.target as HTMLElement).id === 'wbHomeForm' ? this.$('#wbHomeIn') : this.$('#wbTalkIn');
     let q = inp ? inp.value.trim() : '';
-    if (!q && this.pending.length && inp?.id === 'wbTalkIn') q = FILE_Q;
+    if (!q && this.pending.length) q = FILE_Q;
     if (!q || this.busy || !inp) return;
     inp.value = '';
     this.ask(q, null);
@@ -481,9 +491,8 @@ export class WBot {
       this.pending.push({ name: f.name, type, size, data: b64(buf) });
     }
     this.fileNote = notes[0] ?? (CHAT_URL ? '' : '지금은 답변 서버에 연결되지 않아 파일 내용을 읽지 못해요.');
-    this.tab = 'talk';
     this.render();
-    this.$('#wbTalkIn')?.focus({ preventScroll: true });
+    (this.$('#wbTalkIn') ?? this.$('#wbHomeIn'))?.focus({ preventScroll: true });
   };
   onKey = (e: KeyboardEvent) => {
     const t = e.target as HTMLTextAreaElement;
