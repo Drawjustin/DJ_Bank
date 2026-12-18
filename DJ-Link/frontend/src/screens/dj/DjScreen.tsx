@@ -177,6 +177,8 @@ const ALIAS: Record<string, string> = { '02': '04', '03-2': '12', '03-3': '12', 
 // policy.html 내용 해시(vite.config의 __REF_V__)를 붙여 브라우저가 예전 policy.html을 쓰지 않게 한다 (ref/*는 1년 캐시로 올라감)
 declare const __REF_V__: string;
 const REF_V = __REF_V__;
+/** 실제로 동작하는 참고 프로토타입(iframe)을 끼워 넣는 화면 */
+const LIVE = new Set(['01', '07']);
 const POLICY_SRC = `${import.meta.env.BASE_URL}ref/policy.html?v=${REF_V}`;
 const REF_NAV: [RegExp, string][] = [[/^#(home)?$/, '00'], [/^#status/, '09'], [/^#interest/, '10'], [/^#sim/, '07'], [/^#ai-[ps]-consent/, '04'], [/^#ai-[ps]-company/, '05'], [/^#ai-[ps]-result/, '06'], [/^#p-118786$/, '03'], [/^#apply-118786$/, '12'], [/^#p-/, '03'], [/^#apply-/, '12']];
 type SideKey = 'home' | 'policy' | 'status' | 'fund' | 'interest';
@@ -261,6 +263,7 @@ export default function DjScreen() {
   /** 정책자금 찾기를 이 공고 상세(#p-번호)로 바로 연다 (동의를 마치고 돌아올 때) */
   const [refStart, setRefStart] = useState('');
   const refHash = useRef('');
+  const refFrame = useRef<HTMLIFrameElement>(null);
   /** 끼워 넣은 정책자금 찾기에서 다른 공고의 상세를 보고 있는지 (오른쪽 아래 AI 아이콘을 띄운다) */
   const [refDetail, setRefDetail] = useState(false);
   const refDetailRef = useRef(false);
@@ -362,7 +365,8 @@ export default function DjScreen() {
       const d = e.data as { djl?: number; h?: number; scroll?: number; nav?: string; hash?: string };
       if (!d || d.djl !== 1 || e.origin !== window.location.origin) return;
       if (typeof d.hash === 'string') { refHash.current = d.hash; setRefDetail(/^#p-[0-9]+$/.test(d.hash)); }
-      if (typeof d.h === 'number' && d.h > 400) setRefH((v) => (Math.abs(v - d.h!) > 2 ? d.h! : v));
+      // 높이는 지금 끼워 둔 화면에서 온 것만 (바로 전 화면의 늦은 신호로 빈 화면이 먼저 보이지 않게)
+      if (typeof d.h === 'number' && d.h > 400 && e.source === refFrame.current?.contentWindow) setRefH((v) => (Math.abs(v - d.h!) > 2 ? d.h! : v));
       if (typeof d.scroll === 'number') window.scrollTo({ top: Math.max(0, (d.scroll - CY) * csRef.current - 8 * scaleRef.current), behavior: 'smooth' });
       if (typeof d.nav === 'string') {
         if (d.nav === '#guide') { setGuide(GUIDE_FIRST_SUPPORT); return; }
@@ -422,6 +426,7 @@ export default function DjScreen() {
       const tt = tourRef.current;
       const touring = !!tt && TOURS[tt.kind][tt.i]?.screen === code;
       if (!touring) setFade(0);
+      setRefH(0);
       setShown(code);
       setView('');
       setLayer(0);
@@ -432,7 +437,8 @@ export default function DjScreen() {
       setOpenDrop(null);
       if (!touring) window.scrollTo(0, 0);
       setReadyCode(code);
-      if (!touring) requestAnimationFrame(() => requestAnimationFrame(() => alive && setFade(1)));
+      // 정책자금 찾기 · 조건 시뮬레이터는 끼워 넣은 실제 화면이 준비(높이 신호)된 뒤에 보여준다 (옛 그림이 잠깐 보였다 바뀌는 번쩍임 방지)
+      if (!touring && !LIVE.has(code)) requestAnimationFrame(() => requestAnimationFrame(() => alive && setFade(1)));
     });
     setLaunch(code === '00' && !sessionStorage.getItem(LAUNCH_SEEN) && !params.get('guide') && !params.get('notice'));
     if (params.get('guide')) { setGuide(GUIDE_FIRST_SUPPORT); setParams({}, { replace: true }); } else setGuide(null);
@@ -479,7 +485,7 @@ export default function DjScreen() {
   const kb2 = kb2raw === 'review' || kb2raw === 'won' ? 'done' : kb2raw;
   const img = hv ? hv.img : kbGone ? S10_NOKB : def.img;
   // 정책자금 찾기(01) · 조건 시뮬레이터(07)는 실제로 동작하는 참고 프로토타입을 끼워 넣는다
-  const live = def.code === '01' || def.code === '07';
+  const live = LIVE.has(def.code);
   const H = hv ? hv.h : live && refH ? refH : coded && statusH ? statusH : kbGone ? def.h - KB10.cut : def.h;
   // 머리말 · 왼쪽 메뉴 자리에 있던 옛 클릭 영역은 쓰지 않는다 (공통 틀이 맡음)
   const hot = (live && refH || coded ? [] : hv ? [...hv.hot, ...BANNER_HOT[layer]] : kbGone
@@ -568,6 +574,13 @@ export default function DjScreen() {
       });
     }
   };
+  // 끼워 넣은 화면: 준비 신호가 오면 그때 나타낸다. 신호가 늦으면 1.5초 뒤에는 그대로 보여준다
+  useEffect(() => {
+    if (!LIVE.has(shown) || fade) return;
+    if (refH) { const r = requestAnimationFrame(() => requestAnimationFrame(() => setFade(1))); return () => cancelAnimationFrame(r); }
+    const t = window.setTimeout(() => setFade(1), 1500);
+    return () => window.clearTimeout(t);
+  }, [shown, refH, fade]);
   /** 시연 상태를 모두 지우고 홈으로 (로그인과 DJ Bank 첫 팝업 본 기록은 남긴다) */
   const resetAll = () => {
     Object.keys(sessionStorage).filter((k) => k.startsWith('djlink.dj.') && k !== LAUNCH_SEEN).forEach((k) => sessionStorage.removeItem(k));
@@ -746,7 +759,7 @@ export default function DjScreen() {
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} kbWon={kb2raw === 'won'} />}
         {live && (
           <div style={{ position: 'absolute', left: CX, top: CY, width: 1440 - CX, height: (refH || def.h) - CY, overflow: 'hidden', zIndex: 3, opacity: refH ? 1 : 0 }}>
-            <iframe key={def.code + refStart} title={def.title} src={def.code === '07' ? `${POLICY_SRC}#sim` : `${POLICY_SRC}${refStart}`} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
+            <iframe ref={refFrame} key={def.code + refStart} title={def.title} src={def.code === '07' ? `${POLICY_SRC}#sim` : `${POLICY_SRC}${refStart}`} scrolling="no" style={{ position: 'absolute', left: -CX, top: -CY, width: 1440, height: refH || def.h, border: 0, display: 'block' }} />
           </div>
         )}
         {/* K-뷰티론 관심 공고: 저장 안 된 모습 (그림의 '저장됨' 단추를 덮는다) */}
