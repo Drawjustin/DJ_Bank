@@ -154,9 +154,9 @@ const LAUNCH_SEEN = 'djlink.dj.entrySeen';
 type Chat = null | 'home' | 'kakao';
 
 /** 투명 클릭 영역 */
-function Spot({ s, onClick }: { s: readonly number[]; onClick: () => void }) {
+function Spot({ s, onClick, link }: { s: readonly number[]; onClick: () => void; link?: boolean }) {
   const [x, y, w, h] = s;
-  return <div role="button" onClick={onClick} style={{ position: 'absolute', left: x, top: y, width: w, height: h, zIndex: 5, cursor: 'pointer' }} />;
+  return <div role={link ? 'link' : 'button'} className={link ? 'djl-fav-title' : undefined} onClick={onClick} style={{ position: 'absolute', left: x, top: y, width: w, height: h, zIndex: 5, cursor: 'pointer' }} />;
 }
 
 /** 화면에 고정해서 띄우는 이미지 (챗봇 · 카카오톡). 좌표는 이미지 기준, k = 표시 배율 */
@@ -553,6 +553,8 @@ export default function DjScreen() {
 
   const onHot = ([, , , , type, dest]: HotSpec, i: number) => {
     if (type === 'KBSAVE') return setKb(!kbOn);
+    // AI 추천 결과의 공고 제목 → 그 공고 상세 (K-뷰티론은 앱의 공고 상세, 나머지는 정책자금 찾기의 공고 상세)
+    if (type === 'DETAIL') return openFav(dest === 'kb' ? 'kb' : '', dest);
     if (type === 'APPLY') return go(kb2raw === 'won' ? '09-4' : kb2raw === 'review' ? '09-3' : kb2 === 'done' ? '09-2' : '12');
     if (type === 'NAVIGATE') go(dest);
     else if (type === 'URL') window.open(dest, '_blank', 'noopener');
@@ -792,7 +794,7 @@ export default function DjScreen() {
           <img src={BANNER.imgs[layer]} alt="" draggable={false} style={{ position: 'absolute', left: BANNER.rect[0], top: BANNER.rect[1], width: BANNER.rect[2], height: BANNER.rect[3], zIndex: 2 }} />
         )}
         {hotShown.map((h, i) => (
-          <Spot key={`${def.code}${view}${layer}-${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} />
+          <Spot key={`${def.code}${view}${layer}-${i}`} s={[h[0], h[1], h[2], h[3]]} onClick={() => onHot(h, i)} link={h[4] === 'DETAIL'} />
         ))}
         {/* 체크박스 · 라디오 · 선택 상자 · 입력칸: 누르면 실제처럼 바뀐다 */}
         {!(live && refH) && extra.checks?.map((c, i) => {

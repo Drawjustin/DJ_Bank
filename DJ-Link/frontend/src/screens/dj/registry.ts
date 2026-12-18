@@ -14,7 +14,7 @@ const img2 = (name: string) => new URL(`../../assets/dj/v2/${name}.webp`, import
  * NAVIGATE: 화면 이동 / URL: 새 창 / SCROLL: 같은 화면 y 위치로 / NOTE: 짧은 안내 / CHAT: AI 챗봇 열기('kakao'면 카카오톡 채팅창) / MAIN: WEHAGO 메인
  * NOTICE: 상세 내용 창(notices.ts) / DENY: 권한 안내 창 / LOAD: 잠깐 불러오는 표시(+대상 y로 스크롤) / TOGGLE: '켜짐|꺼짐' 안내 번갈아 / CONFIRM: '질문|완료' 확인 창 / PROFILE: 내 정보 메뉴
  */
-export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN' | 'NOTICE' | 'DENY' | 'LOAD' | 'TOGGLE' | 'CONFIRM' | 'PROFILE' | 'VIEW' | 'LAYER' | 'GUIDE' | 'BELL' | 'KBSAVE' | 'APPLY', string];
+export type HotSpec = [number, number, number, number, 'NAVIGATE' | 'URL' | 'SCROLL' | 'NOTE' | 'CHAT' | 'MAIN' | 'NOTICE' | 'DENY' | 'LOAD' | 'TOGGLE' | 'CONFIRM' | 'PROFILE' | 'VIEW' | 'LAYER' | 'GUIDE' | 'BELL' | 'KBSAVE' | 'APPLY' | 'DETAIL', string];
 
 export type ScreenDef = {
   code: string;
@@ -90,7 +90,7 @@ export const SCREENS: ScreenDef[] = [
   { code: '04', title: 'AI 추천 · 이용 동의', w: 1440, h: 1298, img: img('s04'), hot: [N(1188, 1062, 64, 44, '03'), N(381, 152, 50, 16, '01'), N(434, 152, 52, 16, '01')] },
   { code: '05-0', title: 'AI 추천 · ERP 정보 불러오는 중', w: 1440, h: 947, img: img('s05_0'), hot: [...SIDE_A], auto: [2500, '05'] },
   { code: '05', title: 'AI 추천 · 기업 정보', w: 1440, h: 1505, img: img('s05'), hot: [N(1154, 1269, 64, 44, '04'), N(1228, 1269, 153, 44, '06')] },
-  { code: '06', title: 'AI 추천 결과 · 결과 공개', w: 1440, h: 2043, img: img('s06'), hot: [N(1074, 438, 284, 44, '07'), ...[653, 940, 1228, 1516].map((y) => N(452, y - 4, 600, 32, '03-1')), [1226, 666, 132, 36, 'APPLY', ''], ...[954, 1241, 1529].map((y): HotSpec => [1226, y, 132, 36, 'NOTE', '이 공고는 접수처 사이트에서 신청해요. 공고 상세의 [온라인 신청 바로가기]를 이용해 주세요.']), N(1133, 1807, 119, 44, '05'), N(1262, 1807, 119, 44, '01')] },
+  { code: '06', title: 'AI 추천 결과 · 결과 공개', w: 1440, h: 2043, img: img('s06'), hot: [N(1074, 438, 284, 44, '07'), ...([[653, 342, 'kb'], [940, 311, '126927'], [1228, 382, '125335'], [1516, 321, '117563']] as [number, number, string][]).map(([y, w, p]): HotSpec => [450, y - 1, w + 4, 26, 'DETAIL', p]), [1226, 666, 132, 36, 'APPLY', ''], ...[954, 1241, 1529].map((y): HotSpec => [1226, y, 132, 36, 'NOTE', '이 공고는 접수처 사이트에서 신청해요. 공고 상세의 [온라인 신청 바로가기]를 이용해 주세요.']), N(1133, 1807, 119, 44, '05'), N(1262, 1807, 119, 44, '01')] },
   { code: '06-1', title: 'AI 추천 결과 · 블러', w: 1280, h: 1879, img: img('s06_1'), hot: [...SIDE_1280, N(295, 420, 282, 40, '07'), N(558, 811, 384, 48, '06'), N(984, 1691, 118, 44, '05'), N(1113, 1691, 117, 44, '01')] },
   { code: '07', title: '조건 시뮬레이터 (카카오톡 알림)', w: 1440, h: 1668, img: img('s07'), hot: [...SIDE_C, N(1124, 1426, 216, 44, '06')] },
   { code: '07-1', title: '조건 시뮬레이터 · 카카오톡 알림', w: 1440, h: 1024, img: img('s07_1'), hot: [...SIDE_C, N(1404, 878, 30, 30, '07'), [1080, 912, 360, 68, 'CHAT', 'kakao']] },
