@@ -18,6 +18,7 @@ import { BOT_FACE, WBot, WE_HDR } from './wbot/wbot';
 import './wbot/wb.css';
 import AppStatus, { KB2 } from './AppStatus';
 import FundTx, { AfterDoc, FundAfter, FundRec } from './FundTx';
+import { AfterPick, AfterExec } from './AfterExec';
 import CompanyEdit from './CompanyEdit';
 import FundPlan from './FundPlan';
 import TextLayer, { type TextItem } from './TextLayer';
@@ -756,7 +757,9 @@ export default function DjScreen() {
         {def.code === '05' && <CompanyEdit on={[0, 1, 2, 3, 4, 5].map((k) => checks[k] ?? !!extra.checks?.[k]?.on)} />}
         {def.code === '13' && <FundRec img={img} imgH={H - CY} kbDone={kb2 === 'done'} go={go} />}
         {def.code === '13' && <FundPlan note={(m) => sui.run('NOTE', m)} kbWon={kb2raw === 'won'} kbApplied={kb2raw === 'done' || kb2raw === 'review'} />}
-        {def.code === '13-2' && kb2raw === 'won' && <FundAfter img={img} imgH={H - CY} notice={(k) => sui.run('NOTICE', k)} note={(m) => sui.run('NOTE', m)} go={go} />}
+        {def.code === '13-2' && kb2raw === 'won' && <FundAfter img={img} imgH={H - CY} notice={(k) => sui.run('NOTICE', k)} note={(m) => sui.run('NOTE', m)} />}
+        {def.code === '13-2' && kb2raw !== 'won' && <AfterPick />}
+        {def.code === '13-2' && <AfterExec won={kb2raw === 'won'} notice={(k) => sui.run('NOTICE', k)} note={(m) => sui.run('NOTE', m)} go={go} />}
         {def.code === '13-2' && <AfterDoc note={(m) => sui.run('NOTE', m)} />}
         {def.code === '13-1' && <FundTx img={img} imgH={H - CY} note={(m) => sui.run('NOTE', m)} notice={(k) => sui.run('NOTICE', k)} kbWon={kb2raw === 'won'} />}
         {live && (

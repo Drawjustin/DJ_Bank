@@ -4,6 +4,7 @@ import TextLayer, { type TextItem } from './TextLayer';
 import recText from './text/s13.json';
 import rowText from './text/s13_1.json';
 import afterText from './text/s13_2.json';
+import { useAfterSel, setAfterSel, RowMark, ExPlain, type ProjKey } from './AfterExec';
 
 /** 자금 비서 · 정책자금 거래내역(13-1): 확인 필요 거래의 [확인]/[제외] 고르기와 '확인 필요만' 거르기.
  *  표의 각 줄은 바탕만 화면 이미지에서 잘라 쓰고, 글자는 줄마다 실제 글자(TextLayer, text/s13_1.json의 g: row0~8)로 그린다. (좌표는 1440 틀 기준) */
@@ -275,8 +276,11 @@ export function FundRec({ img, imgH, kbDone, go }: { img: string; imgH: number; 
 /** 자금 비서(13-2) 사후 관리: K-뷰티론 2회차가 선정 완료되면 '챙겨야 할 일'과 '관리 중인 사업'에 새 줄이 날짜 · 사업 순서에 맞게 끼어든다.
  *  원래 줄은 그림을 잘라 그대로 옮기고, 새 줄만 직접 그린다. 다섯 줄 높이를 넘으면 목록 안에서 스크롤한다. */
 const A_TOP = 594, B_TOP = 600, ROWH = 54;
-export function FundAfter({ img, imgH, notice, note, go }: { img: string; imgH: number; notice: (k: string) => void; note: (m: string) => void; go: (c: string) => void }) {
-  // 옮긴 줄 위의 버튼도 원래처럼 동작한다 (챙겨야 할 일: 오른쪽 버튼, 관리 중인 사업: 줄 → 거래내역)
+export function FundAfter({ img, imgH, notice, note }: { img: string; imgH: number; notice: (k: string) => void; note: (m: string) => void }) {
+  const sel = useAfterSel(true);
+  const B_KEY: ProjKey[] = ['ex', 'jq', 'pp', 'kb', 'jj'];
+  const pickB = (k: ProjKey) => { if (!window.getSelection()?.toString()) setAfterSel(k); };
+  // 옮긴 줄 위의 버튼도 원래처럼 동작한다 (챙겨야 할 일: 오른쪽 버튼, 관리 중인 사업: 줄 → 그 사업의 사업비 집행 현황)
   const aAct: (() => void)[] = [() => notice('docs-jq'), () => notice('extend'), () => notice('report'), () => note('청년 4명 고용 유지를 확인했어요.'), () => notice('repay')];
   const slice = (x: number, w: number, top: number, h: number): React.CSSProperties => ({
     position: 'relative', width: w, height: h, flex: 'none',
@@ -303,7 +307,7 @@ export function FundAfter({ img, imgH, notice, note, go }: { img: string; imgH: 
       {kpi(399, '6건', '보조금 2 · 현물 1 · 융자 3')}
       <div style={{ position: 'absolute', left: 652, top: 419, width: 60, height: 41, zIndex: 6, background: '#fff', fontFamily: FONT_T, fontSize: 26, fontWeight: 700, lineHeight: '39px', color: '#1b1e1e', pointerEvents: 'none' }}><div style={{ marginTop: 2 }}>4건</div></div>
       {/* 챙겨야 할 일 */}
-      <div className="djl-plan-list" style={{ position: 'absolute', left: 382, top: A_TOP, width: 571, height: ROWH * 5, zIndex: 6, background: '#fff', overflowY: 'auto', fontFamily: FONT_T }}>
+      <div className="djl-plan-list" style={{ position: 'absolute', left: 382, top: A_TOP, width: 571, height: ROWH * 5, zIndex: 6, background: '#fff', overflowY: 'auto', overflowX: 'hidden', fontFamily: FONT_T }}>
         {aRows.map((r) => r === 'new' ? (
           <div key="new" style={{ position: 'relative', height: ROWH, flex: 'none', borderBottom: '1px solid #eeeff0', boxSizing: 'border-box', margin: '0 18px', background: '#fff' }}>
             <span style={{ ...pill('#844a10', '#fff4e6'), position: 'absolute', left: 413 - 400, top: 15 }}>D-16</span>
@@ -315,15 +319,16 @@ export function FundAfter({ img, imgH, notice, note, go }: { img: string; imgH: 
         ) : <div key={r} style={slice(382, 571, A_TOP + ROWH * r, ROWH)}>{rowTx(382, 953, A_TOP + ROWH * r)}<div role="button" onClick={aAct[r]} style={{ position: 'absolute', left: 834 - 382, top: 12, width: 100, height: 28, zIndex: 5, cursor: 'pointer' }} /></div>)}
       </div>
       {/* 관리 중인 사업 */}
-      <div className="djl-plan-list" style={{ position: 'absolute', left: 954, top: B_TOP - 4, width: 426, height: ROWH * 5, zIndex: 6, background: '#fff', overflowY: 'auto', fontFamily: FONT_T }}>
+      <div className="djl-plan-list" style={{ position: 'absolute', left: 954, top: B_TOP - 4, width: 426, height: ROWH * 5, zIndex: 6, background: '#fff', overflowY: 'auto', overflowX: 'hidden', fontFamily: FONT_T }}>
         {bRows.map((r) => r === 'new' ? (
-          <div key="new" style={{ position: 'relative', height: ROWH, flex: 'none', background: '#fff' }}>
+          <div key="new" role="button" aria-pressed={sel === 'kb2'} onClick={() => pickB('kb2')} style={{ position: 'relative', height: ROWH, flex: 'none', background: '#fff', cursor: 'pointer' }}>
+            {sel === 'kb2' && <RowMark />}
             <span style={{ position: 'absolute', left: 977 - 954, top: 8, fontSize: 13, fontWeight: 500, lineHeight: '19.5px', color: '#1c1e1d', whiteSpace: 'nowrap' }}>K-뷰티론 2회차 (1억 3,200만)</span>
             <span style={{ ...pill('#3659b3', '#e8effe', 10), position: 'absolute', left: 982 - 954 - 5, top: 30 }}>융자</span>
             <span style={{ position: 'absolute', left: 1141 - 954, top: 30, fontSize: 11, lineHeight: '16.5px', color: '#6c6e6f', whiteSpace: 'nowrap' }}>약정 · 실행 대기</span>
             <span style={{ ...pill('#7f4b14', '#fff4e8', 10), position: 'absolute', right: 1381 - 1356, top: 10 }}>약정 12.22 · D-16</span>
           </div>
-        ) : <div key={r} onClick={() => { if (!window.getSelection()?.toString()) go('13-1'); }} style={{ ...slice(954, 426, B_TOP - 4 + ROWH * r, ROWH), cursor: 'pointer' }}>{rowTx(954, 1380, B_TOP - 4 + ROWH * r)}</div>)}
+        ) : <div key={r} role="button" aria-pressed={sel === B_KEY[r]} onClick={() => pickB(B_KEY[r])} style={{ ...slice(954, 426, B_TOP - 4 + ROWH * r, ROWH), cursor: 'pointer' }}>{rowTx(954, 1380, B_TOP - 4 + ROWH * r)}{r === 0 && sel !== 'ex' && <ExPlain />}{r !== 0 && sel === B_KEY[r] && <RowMark />}</div>)}
       </div>
     </>
   );
