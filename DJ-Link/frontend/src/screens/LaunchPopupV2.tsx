@@ -6,6 +6,7 @@ import icon1 from '../assets/dj/popup/icon1.png';
 import icon2 from '../assets/dj/popup/icon2.png';
 import icon3 from '../assets/dj/popup/icon3.png';
 import icon4 from '../assets/dj/popup/icon4.png';
+import { NOTICE_COUNT_TEXT } from '../noticeCount';
 
 /**
  * 통합본 "00 맨처음 팝업" (WEHAGO 소식)을 글자로 다시 만든 것.
@@ -91,7 +92,7 @@ export default function LaunchPopupV2({ onClose, onRecommend }: { onClose: () =>
           <img src={logos} alt="제주은행 · DJ Bank · DOUZONE" style={abs(24, 27, { width: 280, height: 34 })} />
           <div style={abs(34, 82, { fontSize: 19.5, color: '#fff', lineHeight: '28px' })}>흩어진 정책자금, 우리 회사에 맞는 것만</div>
           <div style={abs(32, 116, { fontSize: 40, fontWeight: 700, color: '#fff', lineHeight: '52px', letterSpacing: -1 })}>DJ Bank AI가<br />골라드려요</div>
-          <div style={abs(34, 240, { fontSize: 14, color: '#fff', lineHeight: '22px' })}>기업마당 공고 1,324건을 우리 회사의 지역 · 업종 · 목적과 비교해 드려요.</div>
+          <div style={abs(34, 240, { fontSize: 14, color: '#fff', lineHeight: '22px' })}>기업마당 공고 {NOTICE_COUNT_TEXT}건을 우리 회사의 지역 · 업종 · 목적과 비교해 드려요.</div>
           <div role="button" onClick={onRecommend} style={abs(35, 295, { width: 176, height: 45, borderRadius: 8, background: '#fff', color: '#2f5bea', fontSize: 15.5, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, cursor: 'pointer' })}>
             AI 맞춤 추천 받기
             <svg width="8" height="13" viewBox="0 0 8 13"><path d="M1.5 1.5 L6.5 6.5 L1.5 11.5" fill="none" stroke="#2f5bea" strokeWidth="1.8" /></svg>

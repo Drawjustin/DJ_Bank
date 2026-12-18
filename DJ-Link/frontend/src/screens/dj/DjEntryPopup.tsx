@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import moneyBag from '../../assets/money-bag-3d.png';
 import home from '../../assets/dj/chrome/home_full.webp';
+import { NOTICE_COUNT_TEXT } from '../../noticeCount';
 
 /**
  * DJ Bank 들어올 때 뜨는 안내 팝업 (실제 DJ Bank 출시 팝업 형식, 960×660).
@@ -34,7 +35,7 @@ export default function DjEntryPopup({ onClose, onRecommend, onGuide }: { onClos
           AI 맞춤 추천 DJ Bank 지원사업 오픈!
         </div>
         <div style={{ fontSize: 17, lineHeight: '26px', color: '#222', marginTop: 8 }}>
-          기업마당 공고 1,324건을 우리 회사의 지역 · 업종 · 목적과 비교해 맞춤 공고를 추천해 드립니다.
+          기업마당 공고 {NOTICE_COUNT_TEXT}건을 우리 회사의 지역 · 업종 · 목적과 비교해 맞춤 공고를 추천해 드립니다.
         </div>
       </div>
 

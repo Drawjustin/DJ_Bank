@@ -1,3 +1,4 @@
+import { NOTICE_COUNT_TEXT } from '../../noticeCount';
 /**
  * 버튼을 누르면 뜨는 상세 창 내용 (공지 · 약관 · 일정 · 안내).
  * rows 는 [왼쪽, 오른쪽] 표, body 는 문단. action 은 아래 파란 버튼 (to: 화면 코드 또는 /경로).
@@ -53,7 +54,7 @@ export const NOTICES: Record<string, Notice> = {
   },
   'ai-open': {
     title: "[공지] AI 정책자금 맞춤 추천 서비스 'DJ Bank AI' 오픈", meta: 'DJ Bank · 2026.12.07',
-    body: ['흩어진 정책자금·보조금 공고, 이제 DJ Bank에서 한 번에 찾아보세요.', 'WEHAGO ERP의 기업 정보와 자금이 필요한 이유를 알려주시면, 기업마당 공고 1,324건 중 우리 회사가 받을 수 있는 공고를 AI가 골라 이유와 함께 보여드려요.', '신청 준비부터 접수, 선정 이후 사후 관리까지 DJ Bank 안에서 챙길 수 있어요.'],
+    body: ['흩어진 정책자금·보조금 공고, 이제 DJ Bank에서 한 번에 찾아보세요.', `WEHAGO ERP의 기업 정보와 자금이 필요한 이유를 알려주시면, 기업마당 공고 ${NOTICE_COUNT_TEXT}건 중 우리 회사가 받을 수 있는 공고를 AI가 골라 이유와 함께 보여드려요.`, '신청 준비부터 접수, 선정 이후 사후 관리까지 DJ Bank 안에서 챙길 수 있어요.'],
     action: { label: 'AI 맞춤 추천 받기', to: '02' },
   },
   'one-ai': { title: '[공지] DJ Bank 이용하고 ONE AI 혜택을 받아보세요', meta: 'DJ Bank · 2026.12.01', body: ['DJ Bank에서 AI 맞춤 추천을 처음 받으면 WEHAGO ONE AI 1개월 이용권을 드려요.', '기간: 2026.12.01 ~ 2027.01.31', '이용권은 WEHAGO 알림으로 보내드려요.'] },
