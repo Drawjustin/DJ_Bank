@@ -139,6 +139,7 @@ button{cursor:pointer}
 .pager button[disabled]{background:var(--line2);color:var(--ink3);border-color:var(--line2);cursor:not-allowed}
 .muted{color:var(--ink3);font-size:13px}
 .empty{border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--ink2)}
+.att{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#f8f9fb}.att-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px}.att-t .muted{font-size:12.5px}
 .sec{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:24px;display:flex;flex-direction:column;gap:16px}
 .sec h2{margin:0;font-size:18px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 24px;margin:0}
@@ -1524,6 +1525,7 @@ function listTable(rows) {
     rows.map((p) => { const al = amtLabel(p); return '<tr><td class="k">' + (p.k === 'p' ? '정책자금' : '보조금') + '</td><td class="t"><a href="#p-' + num(p) + '">' + esc(p.t) + '</a><small>' + esc(p.ag || p.org) + '</small></td><td class="a' + (al ? '' : ' none') + '">' + esc(al || '공고문 확인') + '</td><td class="d">' + esc(dueText(p)) + '</td><td class="r">' + esc(reName(p.re)) + '</td></tr>'; }).join('') +
     '</tbody></table></div>';
 }
+const attRow = (p) => p.u ? '<div class="att"><svg width="22" height="26" viewBox="0 0 30 36" aria-hidden="true"><path d="M3 2.5A2.5 2.5 0 0 1 5.5 0H20l10 10v23.5a2.5 2.5 0 0 1-2.5 2.5h-22A2.5 2.5 0 0 1 3 33.5z" fill="#fff" stroke="#e3e6eb"/><path d="M20 0v7.5a2.5 2.5 0 0 0 2.5 2.5H30z" fill="#e3e6eb"/><rect x="0" y="17" width="22" height="12" rx="2.5" fill="#5b6472"/><text x="11" y="26" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff">FILE</text></svg><div class="att-t"><b>공고문 · 첨부파일</b><span class="muted">공고문 원본과 신청 양식은 기업마당 공고 원문에서 보고 내려받을 수 있어요.</span></div>' + extA(p.u, '공고문 보기 · 내려받기', 'btn sm') + '</div>' : '';
 function detailView(p) {
   const kind = p.k;
   const r = consented() ? evalKind(kind).relevant.find((x) => x.p.id === p.id) : null;
@@ -1541,7 +1543,7 @@ function detailView(p) {
     ((p.u || p.ru) ? '<p class="muted" style="margin:0"><span class="ext">' + ic('ext', 13) + '</span> 표시가 있는 버튼은 외부 사이트로 이동해요. 새 창에서 열려요.' + '</p>' : '') + '</div>' + fit +
     '<section class="sec"><h2>한눈에 보기</h2><dl class="facts"><div><dt>신청 기간</dt><dd>' + esc(period(p)) + '</dd></div><div><dt>지원 금액</dt><dd>' + esc(amtText(p)) + '</dd></div><div><dt>지원 대상</dt><dd>' + esc(p.tg || '') + '</dd></div><div><dt>지역</dt><dd>' + esc(reName(p.re)) + '</dd></div><div><dt>소관 부처 · 지자체</dt><dd>' + esc(p.org) + '</dd></div><div><dt>수행 기관</dt><dd>' + esc(p.ag) + '</dd></div><div><dt>등록일 · 조회수</dt><dd>' + esc(p.rg) + ' · ' + fmt(p.v) + '</dd></div></dl></section>' +
     '<section class="sec"><h2>사업 개요</h2>' + linesHtml(p.sm) + '</section>' +
-    '<section class="sec"><h2>신청 방법 · 서류</h2>' + linesHtml(p.how || '공고문을 확인해 주세요') + '</section>' +
+    '<section class="sec"><h2>신청 방법 · 서류</h2>' + linesHtml(p.how || '공고문을 확인해 주세요') + attRow(p) + '</section>' +
     '<section class="sec"><h2>문의처</h2>' + linesHtml(p.ct || '공고문을 확인해 주세요') + '</section>' +
     (sim.length ? '<section style="display:flex;flex-direction:column;gap:12px"><h2 style="margin:0;font-size:18px">비슷한 공고 <span class="muted" style="font-weight:400;font-size:14px">' + simAll.length + '건</span></h2><div class="grid3">' + sim.map((q) => card(q, false, true)).join('') + '</div>' +
       (simPages > 1 ? '<nav class="spg pager" aria-label="비슷한 공고 페이지"><button type="button" data-act="simpg" data-v="' + (S.simPg.page - 1) + '" aria-label="이전"' + (S.simPg.page <= 1 ? ' disabled' : '') + '>‹</button>' + Array.from({ length: simPages }, (_, i) => '<button type="button" data-act="simpg" data-v="' + (i + 1) + '" class="' + (i + 1 === S.simPg.page ? 'on' : '') + '"' + (i + 1 === S.simPg.page ? ' aria-current="page"' : '') + '>' + (i + 1) + '</button>').join('') + '<button type="button" data-act="simpg" data-v="' + (S.simPg.page + 1) + '" aria-label="다음"' + (S.simPg.page >= simPages ? ' disabled' : '') + '>›</button></nav>' : '') + '</section>' : '') + '</div>';
