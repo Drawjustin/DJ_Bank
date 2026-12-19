@@ -18,22 +18,24 @@ export type Stage = 'draft' | 'done' | 'review' | 'won';
 type App = {
   id: string; ref?: string; stage: Stage; kind: '정책자금' | '보조금 지원 사업'; tags: string[]; open?: boolean;
   t: string; org: string; what: string; start: string; period: string; to?: string;
+  /** 받은 금액(만 원)과 종류: grant 보조금(현금) · loan 정책자금(융자 · 보증) · inkind 현물 */
+  amt?: number; money?: 'grant' | 'loan' | 'inkind';
 };
 
 /** 2024~2026 선정된 10건 (페르소나 신청 이력에서 고름) */
 const WON: App[] = [
-  { id: 'kb1', stage: 'won', kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (1회차)', org: '중소벤처기업진흥공단', what: '7,000만 원 선정 · 발주서 기반 운전자금', start: '2026.10.14', period: '예산 소진시까지', to: '03-1' },
-  { id: 'jq', stage: 'won', kind: '보조금 지원 사업', tags: ['시험·인증'], open: true, t: '[제주] 제주우수제품품질인증(JQ) 인증기업 시험성적서 비용 지원 참여기업 모집 공고', org: '제주특별자치도경제통상진흥원', what: '시험성적서 비용 100만 원', start: '2026.06.02', period: '예산 소진시까지' },
-  { id: 'logi', stage: 'won', kind: '보조금 지원 사업', tags: ['물류비 지원'], t: '[제주] 2026년 해외 수출물류 네트워크 지원사업 참가업체 모집 공고', org: '제주특별자치도경제통상진흥원', what: '협약 사업비 2,000만 원 · 자부담 30%', start: '2026.03.10', period: '2026.02.11 ~ 2026.12.31' },
-  { id: 'youth25', stage: 'won', kind: '보조금 지원 사업', tags: ['고용'], t: '2025년 청년일자리도약장려금 참여기업 모집 공고', org: '고용노동부', what: '청년 채용 장려금 720만 원', start: '2025.09.01', period: '2025.01.02 ~ 2025.12.31' },
-  { id: 'guar25', stage: 'won', kind: '정책자금', tags: ['보증'], t: '[제주] 2025년 지역신용보증재단 특례보증 지원계획 공고', org: '제주신용보증재단', what: '특례보증 5,000만 원', start: '2025.06.17', period: '2025.03.04 ~ 2025.12.31' },
-  { id: 'cert25', stage: 'won', kind: '보조금 지원 사업', tags: ['시험·인증'], t: '2025년 K-뷰티 해외인증 지원사업 참여기업 모집 공고', org: '대한화장품산업연구원', what: '해외인증 비용 1,800만 원', start: '2025.05.20', period: '2025.05.12 ~ 2025.06.13' },
-  { id: 'fac25', stage: 'won', kind: '정책자금', tags: ['융자'], t: '[제주] 2025년 중소기업육성자금(시설자금) 융자지원계획 공고', org: '제주특별자치도경제통상진흥원', what: '시설자금 2억 원 · 이차보전', start: '2025.04.08', period: '2025.01.02 ~ 2025.12.31' },
-  { id: 'design24', stage: 'won', kind: '보조금 지원 사업', tags: ['디자인'], t: '[제주] 2024년 디자인 개발 지원사업 참여기업 모집 공고', org: '제주특별자치도경제통상진흥원', what: '패키지 디자인 개발 1,200만 원', start: '2024.05.27', period: '2024.05.13 ~ 2024.06.07' },
-  { id: 'smart24', stage: 'won', kind: '보조금 지원 사업', tags: ['스마트 기술'], t: '2024년 스마트상점 기술보급사업 참여기업 모집 공고', org: '소상공인시장진흥공단', what: '스마트 기술 도입 500만 원', start: '2024.04.15', period: '2024.03.25 ~ 2024.05.31' },
-  { id: 'op24', stage: 'won', kind: '정책자금', tags: ['융자'], t: '[제주] 2024년 중소기업육성자금(경영안정자금) 융자지원계획 공고', org: '제주특별자치도경제통상진흥원', what: '경영안정자금 8,000만 원 · 이차보전', start: '2024.03.11', period: '2024.01.02 ~ 2024.12.31' },
+  { id: 'kb1', stage: 'won', amt: 7000, money: 'loan', kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (1회차)', org: '중소벤처기업진흥공단', what: '7,000만 원 선정 · 발주서 기반 운전자금', start: '2026.10.14', period: '예산 소진시까지', to: '03-1' },
+  { id: 'jq', stage: 'won', amt: 100, money: 'grant', kind: '보조금 지원 사업', tags: ['시험·인증'], open: true, t: '[제주] 제주우수제품품질인증(JQ) 인증기업 시험성적서 비용 지원 참여기업 모집 공고', org: '제주특별자치도경제통상진흥원', what: '시험성적서 비용 100만 원', start: '2026.06.02', period: '예산 소진시까지' },
+  { id: 'logi', stage: 'won', amt: 1400, money: 'grant', kind: '보조금 지원 사업', tags: ['물류비 지원'], t: '[제주] 2026년 해외 수출물류 네트워크 지원사업 참가업체 모집 공고', org: '제주특별자치도경제통상진흥원', what: '협약 사업비 2,000만 원 · 자부담 30%', start: '2026.03.10', period: '2026.02.11 ~ 2026.12.31' },
+  { id: 'youth25', stage: 'won', amt: 720, money: 'grant', kind: '보조금 지원 사업', tags: ['고용'], t: '2025년 청년일자리도약장려금 참여기업 모집 공고', org: '고용노동부', what: '청년 채용 장려금 720만 원', start: '2025.09.01', period: '2025.01.02 ~ 2025.12.31' },
+  { id: 'guar25', stage: 'won', amt: 5000, money: 'loan', kind: '정책자금', tags: ['보증'], t: '[제주] 2025년 지역신용보증재단 특례보증 지원계획 공고', org: '제주신용보증재단', what: '특례보증 5,000만 원', start: '2025.06.17', period: '2025.03.04 ~ 2025.12.31' },
+  { id: 'cert25', stage: 'won', amt: 1800, money: 'grant', kind: '보조금 지원 사업', tags: ['시험·인증'], t: '2025년 K-뷰티 해외인증 지원사업 참여기업 모집 공고', org: '대한화장품산업연구원', what: '해외인증 비용 1,800만 원', start: '2025.05.20', period: '2025.05.12 ~ 2025.06.13' },
+  { id: 'fac25', stage: 'won', amt: 20000, money: 'loan', kind: '정책자금', tags: ['융자'], t: '[제주] 2025년 중소기업육성자금(시설자금) 융자지원계획 공고', org: '제주특별자치도경제통상진흥원', what: '시설자금 2억 원 · 이차보전', start: '2025.04.08', period: '2025.01.02 ~ 2025.12.31' },
+  { id: 'design24', stage: 'won', amt: 1200, money: 'grant', kind: '보조금 지원 사업', tags: ['디자인'], t: '[제주] 2024년 디자인 개발 지원사업 참여기업 모집 공고', org: '제주특별자치도경제통상진흥원', what: '패키지 디자인 개발 1,200만 원', start: '2024.05.27', period: '2024.05.13 ~ 2024.06.07' },
+  { id: 'smart24', stage: 'won', amt: 500, money: 'grant', kind: '보조금 지원 사업', tags: ['스마트 기술'], t: '2024년 스마트상점 기술보급사업 참여기업 모집 공고', org: '소상공인시장진흥공단', what: '스마트 기술 도입 500만 원', start: '2024.04.15', period: '2024.03.25 ~ 2024.05.31' },
+  { id: 'op24', stage: 'won', amt: 8000, money: 'loan', kind: '정책자금', tags: ['융자'], t: '[제주] 2024년 중소기업육성자금(경영안정자금) 융자지원계획 공고', org: '제주특별자치도경제통상진흥원', what: '경영안정자금 8,000만 원 · 이차보전', start: '2024.03.11', period: '2024.01.02 ~ 2024.12.31' },
 ];
-const kb2 = (stage: Stage): App => ({ id: 'kb2', stage, kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (2회차)', org: '중소벤처기업진흥공단', what: stage === 'won' ? '1억 3,200만 원 선정 · OEM 발주서 기반 운전자금' : '발주서당 1.5억 원 이내 · 남은 연 한도 2억 3,000만 원', start: '2026.12.08', period: '예산 소진시까지', to: '03-1' });
+const kb2 = (stage: Stage): App => ({ id: 'kb2', stage, ...(stage === 'won' ? { amt: 13200, money: 'loan' as const } : {}), kind: '정책자금', tags: ['융자'], open: true, t: '2026년 중소기업 K-뷰티론 정책자금 지원계획 공고 (2회차)', org: '중소벤처기업진흥공단', what: stage === 'won' ? '1억 3,200만 원 선정 · OEM 발주서 기반 운전자금' : '발주서당 1.5억 원 이내 · 남은 연 한도 2억 3,000만 원', start: '2026.12.08', period: '예산 소진시까지', to: '03-1' });
 
 /** 정책자금 찾기(끼워 넣은 policy.html)에서 신청한 공고. 그쪽이 sessionStorage에 적어 둔다 */
 export const APPS = 'djlink.dj.apps';
@@ -50,6 +52,27 @@ const refApps = (): App[] => readRef().filter((r) => REF_STAGE[r.status]).map((r
     what: stage === 'draft' ? `신청 준비 ${r.prog ?? 0}% · 자격 확인과 서류를 체크하고 있어요` : stage === 'done' ? `${dot(r.sub || r.date)} 접수 · 소관기관 심사 결과를 기다려요` : stage === 'review' ? '소관기관 심사 중' : '선정 완료',
   };
 });
+
+/** 미선정 처리한 신청: 신청 현황 목록에서는 빠지고 신청 현황 통계에만 잡힌다 */
+export const LOST = 'djlink.dj.lost';
+export type LostRec = { id: string; t: string; org: string; kind: App['kind']; tags: string[]; date: string; reason: string; past?: boolean };
+/** 지난 미선정 이력 (페르소나 신청 이력). 처음 들어오면 이 두 건만 있다 */
+const LOST_SEED: LostRec[] = [
+  { id: 'h-kotra25', past: true, t: '2025년 해외전시회 한국관 참가 지원사업 (뷰티 분야)', org: '대한무역투자진흥공사', kind: '보조금 지원 사업', tags: ['수출 마케팅'], date: '2025.07.18', reason: '평가 점수 미달 · 수출 실적 증빙이 부족했어요' },
+  { id: 'h-online24', past: true, t: '2024년 온라인 판로 지원사업 참여기업 모집 공고', org: '중소벤처기업진흥공단', kind: '보조금 지원 사업', tags: ['판로'], date: '2024.08.30', reason: '예산 소진으로 조기 마감됐어요' },
+];
+export const readLost = (): LostRec[] => { try { const r = sessionStorage.getItem(LOST); if (r === null) return LOST_SEED; const l = JSON.parse(r); return Array.isArray(l) ? l : LOST_SEED; } catch { return LOST_SEED; } };
+const writeLost = (l: LostRec[]) => sessionStorage.setItem(LOST, JSON.stringify(l));
+const readHide = (): string[] => { try { return JSON.parse(sessionStorage.getItem(HIDE) || '[]'); } catch { return []; } };
+/** 신청 현황 목록에 보이는 전체 신청 (신청 현황 통계도 이 목록으로 계산한다) */
+export function listApps(hide: string[] = readHide()): App[] {
+  const st = sessionStorage.getItem(KB2);
+  // K-뷰티론 2회차는 숨김 목록 대신 신청 상태로만 보인다 (삭제 후 다시 신청하면 다시 보이게)
+  return [...refApps(), ...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => a.id === 'kb2' || !hide.includes(a.id));
+}
+export type { App };
+const todayDot = () => { const k = new Date(Date.now() + 9 * 3600e3); return `${k.getUTCFullYear()}.${String(k.getUTCMonth() + 1).padStart(2, '0')}.${String(k.getUTCDate()).padStart(2, '0')}`; };
+const LOST_WHY = ['평가 점수 미달', '예산 소진 · 조기 마감', '서류 미비', '지원 자격 미충족'];
 
 const STAGES: { k: Stage; label: string; code: string }[] = [
   { k: 'draft', label: '작성중', code: '09-1' }, { k: 'done', label: '접수 완료', code: '09-2' },
@@ -73,13 +96,14 @@ export default function AppStatus({ code, go, note, notice, onHeight, openRef }:
   openRef: (hash: string) => void;
 }) {
   const filter = filterOf(code);
-  const [hide, setHide] = useState<string[]>(() => { try { return JSON.parse(sessionStorage.getItem(HIDE) || '[]'); } catch { return []; } });
+  const [hide, setHide] = useState<string[]>(readHide);
+  const [lostAsk, setLostAsk] = useState<App | null>(null);
+  const [why, setWhy] = useState('');
   const [page, setPage] = useState(1);
   const [ask, setAsk] = useState<App | null>(null);
   const [, setTick] = useState(0);
   const box = useRef<HTMLDivElement>(null);
-  const st = sessionStorage.getItem(KB2);
-  const all = [...refApps(), ...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => a.id === 'kb2' || !hide.includes(a.id)); // K-뷰티론 2회차는 숨김 목록 대신 신청 상태로만 보인다 (삭제 후 다시 신청하면 다시 보이게)
+  const all = listApps(hide);
   const list = filter ? all.filter((a) => a.stage === filter) : all;
   const pages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(page, pages);
@@ -99,6 +123,15 @@ export default function AppStatus({ code, go, note, notice, onHeight, openRef }:
     }
     setAsk(null);
     note('신청 현황 목록에서 삭제했어요.');
+  };
+  /** 미선정: 사유와 함께 미선정 기록으로 옮기고 목록에서 뺀다 (선정 완료에는 세지 않고 통계에만 잡힘) */
+  const markLost = (a: App, reason: string) => {
+    writeLost([{ id: a.id + ':' + Date.now(), t: a.t, org: a.org, kind: a.kind, tags: a.tags, date: todayDot(), reason: reason.trim() || '사유를 적지 않았어요' }, ...readLost()]);
+    if (a.ref) writeRef(readRef().filter((r) => 'ref:' + r.id !== a.id));
+    else if (a.id === 'kb2') sessionStorage.removeItem(KB2);
+    setTick((t) => t + 1);
+    setLostAsk(null);
+    note('미선정으로 처리했어요. 신청 현황 목록에서는 빠지고, 신청 현황 통계에 사유와 함께 남아요.');
   };
   /** K-뷰티론 2회차 상태를 버튼으로 바꾼다. 단계별로 걸러 보는 중이면 옮겨 간 단계로 따라간다 */
   const move = (a: App, to: 'done' | 'review' | 'won', back = false) => {
@@ -195,6 +228,7 @@ export default function AppStatus({ code, go, note, notice, onHeight, openRef }:
                     {(a.id === 'kb2' || a.ref) && a.stage !== 'draft' && <button type="button" onClick={() => (a.ref ? openRef('#p-' + a.ref) : go('03-1'))} style={outline}>공고 보기</button>}
                     {(a.id === 'kb2' || a.ref) && (a.stage === 'review' || a.stage === 'won') && <button type="button" onClick={() => move(a, a.stage === 'won' ? 'review' : 'done', true)} style={outline}>이전 단계로</button>}
                     {(a.id === 'kb2' || a.ref) && a.stage === 'done' && <button type="button" onClick={() => move(a, 'review')} style={solid}>심사중으로 변경</button>}
+                    {(a.id === 'kb2' || a.ref) && (a.stage === 'done' || a.stage === 'review') && <button type="button" onClick={() => { setWhy(''); setLostAsk(a); }} style={{ ...outline, color: '#c2410c', borderColor: '#f3c9b8' }}>미선정</button>}
                     {(a.id === 'kb2' || a.ref) && a.stage === 'review' && <button type="button" onClick={() => move(a, 'won')} style={solid}>선정 완료로 변경</button>}
                     <button type="button" onClick={() => setAsk(a)} style={outline}>목록에서 삭제</button>
                   </div>
@@ -219,6 +253,28 @@ export default function AppStatus({ code, go, note, notice, onHeight, openRef }:
         </div>
       </div>
 
+      {lostAsk && createPortal(
+        <div onClick={(e) => { if (e.target === e.currentTarget) setLostAsk(null); }} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(17,24,39,.28)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: 460, background: '#fff', borderRadius: 16, padding: '26px 24px 20px', border: '1px solid #e5e7eb', boxShadow: '0 16px 40px rgba(0,0,0,.18)', fontFamily: "'Noto Sans KR', sans-serif", color: '#1f2329' }}>
+            <div style={{ fontSize: 17, fontWeight: 700 }}>미선정으로 처리할까요?</div>
+            <p style={{ margin: '8px 0 16px', fontSize: 14, lineHeight: 1.6, color: '#4b5563' }}>‘{lostAsk.t}’</p>
+            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>미선정 사유</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+              {LOST_WHY.map((w) => (
+                <button key={w} type="button" onClick={() => setWhy(w)} style={{ height: 30, padding: '0 12px', borderRadius: 15, border: why === w ? '1px solid #2f5bea' : '1px solid #dfe2e8', background: why === w ? '#eef3ff' : '#fff', color: why === w ? '#2f5bea' : '#4b5563', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}>{w}</button>
+              ))}
+            </div>
+            <textarea value={why} onChange={(e) => setWhy(e.target.value)} placeholder="소관기관이 알려 준 사유나 다음 신청 때 챙길 점을 적어 두세요" rows={3}
+              style={{ width: '100%', boxSizing: 'border-box', resize: 'none', border: '1px solid #dfe2e8', borderRadius: 8, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, fontFamily: 'inherit', outline: 'none' }} />
+            <p style={{ margin: '10px 0 18px', fontSize: 13, color: '#6b7280', lineHeight: 1.5 }}>미선정 건은 신청 현황 목록에서 빠지고 선정 완료에도 세지 않아요. 신청 현황 통계의 선정률과 미선정 이력에는 남아요.</p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button type="button" onClick={() => setLostAsk(null)} style={outline}>취소</button>
+              <button type="button" onClick={() => markLost(lostAsk, why)} style={{ ...solid, background: '#c2410c' }}>미선정으로 처리</button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
       {ask && createPortal(
         <div onClick={(e) => { if (e.target === e.currentTarget) setAsk(null); }} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <div style={{ width: 400, background: '#fff', borderRadius: 16, padding: '26px 24px 20px', border: '1px solid #e5e7eb', boxShadow: '0 16px 40px rgba(0,0,0,.18)', fontFamily: "'Noto Sans KR', sans-serif" }}>
