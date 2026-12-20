@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import FOOT from '../../assets/dj/c/foot.webp';
-import { KB2, listApps, readLost, type App, type LostRec } from './AppStatus';
+import { KB2, listApps, tabPill, readLost, type App, type LostRec } from './AppStatus';
 import { aiStampDate, nextAiRefreshMs } from './AiStamp';
 
 type Field = '융자 · 이차보전' | '보증' | '인증 · 기술' | '고용' | '판로 · 디자인' | '수출 마케팅' | '기타 지원';
@@ -135,8 +135,8 @@ export default function AppStats({ go, notice, onHeight }: { go: (c: string) => 
             </button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 26 }}>
-            <button type="button" onClick={() => go('09')} style={outline}>전체 {apps.length}</button>
-            <button type="button" style={{ ...outline, background: '#1f2329', color: '#fff', border: 0, cursor: 'default' }}>신청 현황 통계</button>
+            <button type="button" onClick={() => go('09')} style={tabPill(false)}>전체 {apps.length}</button>
+            <button type="button" style={{ ...tabPill(true), cursor: 'default' }}>신청 현황 통계</button>
             <span style={{ marginLeft: 'auto', fontSize: 13, color: '#6b7280' }}>누적 {y0}.01 ~ {Y}.{M} · ERP 연계 {Y}.{M}.{D} 09:00 업데이트</span>
           </div>
 
@@ -149,7 +149,7 @@ export default function AppStats({ go, notice, onHeight }: { go: (c: string) => 
               <span title="펀드핏 AI가 매일 오전 9시에 신청 이력과 ERP 자료를 다시 읽고 요약을 새로 만들어요" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#7b7f8a' }}>
                 <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.46-3.54M13 3v2.5h-2.5" fill="none" stroke="#8b8f99" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>매일 오전 9시 자동 갱신
               </span>
-              <span style={{ marginLeft: 'auto', fontSize: 13, color: '#61656a' }}>(주)탐라코스랩의 신청 이력 {total}건{lost.length ? `(미선정 ${lost.length}건 포함)` : ''}을 분석했어요</span>
+              <span style={{ marginLeft: 'auto', fontSize: 13, color: '#61656a' }}>(주)탐라코스랩의 신청 {apps.length}건{lost.length ? `과 미선정 ${lost.length}건` : ''}을 분석했어요</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginTop: 16 }}>
               <div style={{ background: '#fff', borderRadius: 12, padding: '16px 18px' }}>
@@ -244,7 +244,7 @@ export default function AppStats({ go, notice, onHeight }: { go: (c: string) => 
             </div>
             <div style={{ ...card, padding: '22px 23px' }}>
               <div style={{ fontSize: 16, fontWeight: 700 }}>전체 신청 결과</div>
-              <div style={{ marginTop: 4, fontSize: 12, color: '#626767' }}>{y0}~{Y} 총 {total}건 · 미선정 포함</div>
+              <div style={{ marginTop: 4, fontSize: 12, color: '#626767' }}>신청 {apps.length}건 + 미선정 {lost.length}건</div>
               <div style={{ position: 'relative', width: 140, height: 140, margin: '14px auto 0' }}>
                 <svg width="140" height="140" viewBox="0 0 140 140" style={{ transform: 'rotate(-90deg)' }}>
                   <circle cx="70" cy="70" r={R} fill="none" stroke="#eef0f3" strokeWidth="26" />

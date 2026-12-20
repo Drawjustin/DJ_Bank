@@ -71,6 +71,8 @@ export function listApps(hide: string[] = readHide()): App[] {
   return [...refApps(), ...(st === 'draft' || st === 'done' || st === 'review' || st === 'won' ? [kb2(st)] : []), ...WON].filter((a) => a.id === 'kb2' || !hide.includes(a.id));
 }
 export type { App };
+/** 신청 현황 · 신청 현황 통계 위의 탭 버튼. 두 화면이 같은 모양을 써서 탭을 오가도 크기가 그대로다 */
+export const tabPill = (on: boolean) => ({ boxSizing: 'border-box', height: 40, padding: '0 16px', border: `1px solid ${on ? '#1f2329' : '#dfe2e8'}`, borderRadius: 20, background: on ? '#1f2329' : '#fff', color: on ? '#fff' : '#1f2329', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' } as const);
 const todayDot = () => { const k = new Date(Date.now() + 9 * 3600e3); return `${k.getUTCFullYear()}.${String(k.getUTCMonth() + 1).padStart(2, '0')}.${String(k.getUTCDate()).padStart(2, '0')}`; };
 const LOST_WHY = ['평가 점수 미달', '예산 소진 · 조기 마감', '서류 미비', '지원 자격 미충족'];
 
@@ -168,8 +170,8 @@ export default function AppStatus({ code, go, note, notice, onHeight, openRef }:
             </button>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 26 }}>
-            <button type="button" onClick={() => go('09')} style={{ ...outline, height: 40, padding: '0 16px', borderRadius: 20, background: filter ? '#fff' : '#1f2329', color: filter ? '#1f2329' : '#fff', border: filter ? '1px solid #dfe2e8' : 0, fontWeight: 700 }}>전체 {all.length}</button>
-            <button type="button" onClick={() => go('09-5')} style={{ ...outline, height: 40, padding: '0 16px', borderRadius: 20 }}>신청 현황 통계</button>
+            <button type="button" onClick={() => go('09')} style={tabPill(!filter)}>전체 {all.length}</button>
+            <button type="button" onClick={() => go('09-5')} style={tabPill(false)}>신청 현황 통계</button>
             <span style={{ marginLeft: 'auto', fontSize: 13, color: '#6b7280' }}>2024~2026 선정 {count('won')}건 · 지난 결과와 받은 자금은 신청 현황 통계에서 볼 수 있어요</span>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginTop: 22 }}>
