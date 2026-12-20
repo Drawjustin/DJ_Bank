@@ -12,6 +12,15 @@ export type Drop = { hit: [number, number, number, number]; options: string[]; v
 export type Field = { hit: [number, number, number, number]; placeholder: string; size?: number; enter?: 'LOAD' };
 /** 필수 체크가 모두 켜져야 눌리는 버튼 (all: 전체 선택 체크 번호, hide: 켜지면 가릴 안내 문구 영역) */
 export type Gate = { all?: number; need: number[]; btn: [number, number, number, number]; label: string; to: string; msg: string; hide?: [number, number, number, number] };
+/** 신청 준비(12)에서 미리 체크하는 칸과 그 옆에 붙는 안내 (번호: checks 순서, x · y: 문구 자리) */
+export const WEHAGO12_NOTE: [number, number, number, string][] = [
+  [0, 698, 540.6, '기업 정보로 확인했어요'],
+  [1, 680, 611.9, '기업 정보로 확인했어요'],
+  [2, 763, 683, '기업 정보로 확인했어요'],
+  [4, 567, 971.9, 'WEHAGO에 등록된 서류로 확인했어요'],
+  [7, 571, 1164.9, 'WEHAGO에 등록된 서류로 확인했어요'],
+];
+const WEHAGO12 = new Set(WEHAGO12_NOTE.map((n) => n[0]));
 export type Extra = { back?: HotSpec[]; front?: HotSpec[]; checks?: Check[]; radios?: Radio[]; drops?: Drop[]; fields?: Field[]; gate?: Gate };
 
 const N = (x: number, y: number, w: number, h: number, to: string): HotSpec => [x, y, w, h, 'NAVIGATE', to];
@@ -203,8 +212,9 @@ export const EXTRA: Record<string, Extra> = {
   '12': {
     back: [N(381, 150, 40, 19, '00')],
     front: [...footer(380, 1723)],
-    // 자격 확인 중 우리 회사가 이미 충족하는 3개(중소기업 · 지역 · 신청 기간)는 미리 체크
-    checks: [542, 613, 685, 757, 973, 1022, 1094, 1166, 1237].map((y, i): Check => ({ hit: [406, y - 14, 950, 48], box: [410, y, 20], on: i < 3, draw: i < 3, color: '#2f5bea' })),
+    // 자격 확인 중 우리 회사가 이미 충족하는 3개(중소기업 · 지역 · 신청 기간)와
+    // WEHAGO에 등록된 서류 2개(사업자등록증 사본 · 최근 결산 재무제표)는 미리 체크 (정책자금 찾기의 신청 준비와 같은 기준)
+    checks: [542, 613, 685, 757, 973, 1022, 1094, 1166, 1237].map((y, i): Check => ({ hit: [406, y - 14, 950, 48], box: [410, y, 20], on: WEHAGO12.has(i), draw: WEHAGO12.has(i), color: '#2f5bea' })),
     gate: { need: [0, 1, 2, 3, 4, 5, 6, 7, 8], btn: [1249, 1608, 132, 44], label: '접수를 마쳤어요', to: '09-2', msg: '자격 확인과 서류 준비를 모두 체크하면 누를 수 있어요.' },
   },
   '13': {

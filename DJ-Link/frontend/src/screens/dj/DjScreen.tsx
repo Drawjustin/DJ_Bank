@@ -10,7 +10,7 @@ import S_POLICY from '../../assets/dj/chrome/side_policy.webp';
 import S_STATUS from '../../assets/dj/chrome/side_status.webp';
 import S_FUND from '../../assets/dj/chrome/side_fund.webp';
 import S_INTEREST from '../../assets/dj/chrome/side_interest.webp';
-import { EXTRA, type Box, type Check } from './extras';
+import { EXTRA, WEHAGO12_NOTE, type Box, type Check } from './extras';
 import { contentScale, useServiceUI, type UIKind } from './ServiceUI';
 import GuideModal, { GUIDE_FIRST_SUPPORT } from './GuideModal';
 import { TOURS, TourLayer, type TourKind } from './Tour';
@@ -779,6 +779,10 @@ export default function DjScreen() {
             </div>
           );
         })}
+        {/* 12 신청 준비: 미리 체크한 칸에 어디서 확인했는지 붙인다 (정책자금 찾기의 신청 준비와 같은 문구) */}
+        {def.code === '12' && consented() && WEHAGO12_NOTE.map(([k, x, y, t]) => (checks[k] ?? extra.checks?.[k]?.on) && (
+          <div key={`wn${k}`} style={{ position: 'absolute', left: x, top: y, height: 22.5, lineHeight: '22.5px', fontSize: 13, color: '#2f5bea', whiteSpace: 'nowrap', zIndex: 6, pointerEvents: 'none' }}>{t}</div>
+        ))}
         {extra.gate && (() => {
           const g = extra.gate;
           const ok = g.need.every((k) => checks[k] ?? extra.checks?.[k]?.on);
