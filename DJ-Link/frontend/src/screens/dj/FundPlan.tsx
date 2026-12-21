@@ -204,7 +204,7 @@ export default function FundPlan({ note, kbWon = false, kbApplied = false }: { n
               {[kbWon ? '선정된 K-뷰티론 2회차 1억 3,200만 원(1월 입금)' : '', has ? `직접 넣은 일정 ${plans.length}건(${plans.slice(0, 2).map((p) => p.title).join(', ')}${plans.length > 2 ? ' 등' : ''})` : ''].filter(Boolean).join('과 ')}을 반영해 다시 계산했어요. OEM 대금 1억 3,200만 원과 3월 원금 상환은 그대로 들어 있고, {MSHORT[c.low]} 잔액이 {won(c.bal[c.low])}으로 가장 낮아요.
             </div>
           </div>
-          <div style={{ position: 'absolute', left: 1095, top: 439, width: 190, height: 37, zIndex: 6, background: '#fff', fontFamily: FONT, display: 'flex', alignItems: 'baseline', gap: 14, whiteSpace: 'nowrap' }}>
+          <div style={{ position: 'absolute', left: 1095, top: 440, width: 190, height: 36, zIndex: 6, background: '#fff', fontFamily: FONT, display: 'flex', alignItems: 'baseline', gap: 14, whiteSpace: 'nowrap' }}>
             <span style={{ marginLeft: 2, fontSize: 26, fontWeight: 700, lineHeight: '35px', color: c.first < 0 ? '#1a8a55' : '#d22e20' }}>{c.first < 0 ? '여유' : c.first === 0 ? '이번 달' : `D-${DDAY[c.first]}`}</span>
             <span style={{ fontSize: 12, color: '#6a6c6d' }}>{c.first < 0 ? `${n}개월 안 공백 없음` : c.first === 0 ? '12월 중 예상' : `${MONTHS[c.first]}.01 예상`}</span>
           </div>
