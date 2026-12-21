@@ -51,6 +51,8 @@ const FAV_CARDS = [
   { id: 'loan', en: '', badge: null as [number, number] | null, q: '2026년 중소기업 정책자금 융자계획 변경 공고 중소벤처기업진흥공단 융자 이차보전', p: '126927', title: [[72, 346, 27]] as [number, number, number][], top: 1130, h: 244, rg: '2026-10-01', v: 15670, kb: false },
   { id: 'jeju', en: '', badge: null as [number, number] | null, q: '[제주] 2026년 중소기업육성자금 융자지원계획 변경 공고 제주특별자치도경제통상진흥원 정책자금 융자 이차보전 시설 경영안정자금 금리', p: '125335', title: [[72, 427, 27]] as [number, number, number][], top: 1390, h: 244, rg: '2026-08-11', v: 10727, kb: false },
 ];
+/** 관심 공고 카드의 지원 조건: 공고 상세 AI 추천 요약(policy.html aiCheck)이 (주)탐라코스랩 ERP 정보로 대조한 결과 [충족, 확인 필요, 미충족] */
+const FAV_COND: Record<string, [number, number, number]> = { tokyo: [3, 1, 0], export: [3, 1, 0], kb: [3, 1, 0], loan: [2, 1, 0], jeju: [2, 1, 0] };
 /** 오늘 (정책자금 찾기와 같은 기준: 공고 데이터 기준일보다 이르면 그날로) */
 const FAV_TODAY = (() => { const d = new Date(); const t = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return t < '2026-11-14' ? '2026-11-14' : t; })();
 const FAV_SORTS = [['d', '마감일순'], ['r', '최신순'], ['v', '조회순']] as const;
@@ -506,6 +508,8 @@ export default function DjScreen() {
     // 원래 자리로 먼저 거른다: 검색에서 빠진 카드 · 상태와 버튼 글자(실제 신청 상태에 맞춰 따로 그림)
     const ci = fav.which(it.y + it.h / 2);
     if (ci >= 0 && !fav.shown[ci]) return false;
+    // 지원 조건 상자(그림의 7 / 7 · 6 / 7)는 ERP 대조 결과로 다시 그린다
+    if (ci >= 0 && it.x > 1150 && it.x < 1360 && it.y - fav.cards[ci].top > 30 && it.y - fav.cards[ci].top < 115 && /^(지원 조건|\d \/ \d|미충족|모든 조건 충족)$/.test(it.t)) return false;
     if (/^마감 D-\d+$/.test(it.t)) return false; // 마감 D-day는 오늘 날짜로 다시 계산해 그린다
     if (ci >= 0 && fav.closed[ci] && it.t === '신청 시작') return false; // 마감된 공고는 [마감] 버튼으로 바꿔 그린다
     return !(ci >= 0 && (fav.cards[ci].id === 'kb' || fav.cards[ci].id === 'loan') && ['심사중', '접수 완료', '신청 현황 보기'].includes(it.t));
@@ -664,6 +668,23 @@ export default function DjScreen() {
                 return (
                   <div style={{ position: 'absolute', left: c.badge[0] - 9, top: c.badge[1] - 4 + dy, width: 82, height: 26, zIndex: 6, background: '#fff', pointerEvents: 'none' }}>
                     <span style={{ position: 'absolute', left: 2, top: 2, height: 22, lineHeight: '22px', padding: '0 7px', borderRadius: 4, background: hot ? '#fff4e6' : '#f2f3f7', color: hot ? '#844a10' : '#6b7280', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', userSelect: 'text' }}>{t}</span>
+                  </div>
+                );
+              })()}
+              {(() => {
+                // 지원 조건: ERP 정보로 확인된 조건만 채운다 (동의 전에는 대조하지 않음)
+                const [ok, chk, no] = FAV_COND[c.id] ?? [0, 0, 0], n = ok + chk + no, on = consented();
+                const seg = (178 - (n - 1) * 4) / n;
+                return (
+                  <div style={{ position: 'absolute', left: 1146, top: c.top + 22 + dy, width: 210, height: 108, zIndex: 6, borderRadius: 14, background: '#f3f1fe', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+                    <span style={{ position: 'absolute', left: 16, top: 24, fontSize: 13, lineHeight: '19px', color: '#3d4555' }}>지원 조건</span>
+                    <span style={{ position: 'absolute', right: 16, top: 16, fontSize: 20, lineHeight: '30px', fontWeight: 900, color: '#3b2a9e', userSelect: 'text' }}>{on ? `${ok} / ${n}` : `- / ${n}`}</span>
+                    {Array.from({ length: n }, (_, k) => (
+                      <div key={k} style={{ position: 'absolute', left: 16 + k * (seg + 4), top: 55, width: seg, height: 8, borderRadius: 4, background: on && k < ok ? '#6b4ee6' : on && k < ok + chk ? '#f5c98f' : '#d6cef8' }} />
+                    ))}
+                    <span style={{ position: 'absolute', left: 16, top: 72, fontSize: 12.5, lineHeight: '19px', fontWeight: 700, color: !on ? '#6b7280' : no ? '#c73226' : chk ? '#9a4a06' : '#3b2a9e', userSelect: 'text' }}>
+                      {!on ? '동의 후 ERP 정보로 확인해요' : no ? `미충족 ${no} · 확인 필요 ${chk}` : chk ? `ERP로 확인 ${ok} · 확인 필요 ${chk}` : '모든 조건 충족'}
+                    </span>
                   </div>
                 );
               })()}
